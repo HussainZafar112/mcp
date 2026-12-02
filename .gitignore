@@ -1,0 +1,12 @@
+@"
+venv/
+.env
+__pycache__/
+*.pyc
+.pytest_cache/
+node_modules/
+dist/
+data/moroop/data/
+data/moroop/.DS_Store
+"@ | Out-File -Encoding utf8 .gitignore
+# Dataset files

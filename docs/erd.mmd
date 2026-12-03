@@ -1,0 +1,134 @@
+erDiagram
+    %% The database schema name is moroop.
+    %% Composite keys include shift_id to keep records scoped to their source shift.
+
+    jobs {
+        text shift_id PK
+        text id PK
+        timestamptz created_at
+        jsonb payload
+        jsonb operations
+        text state
+        text outcome
+        text termination_reason
+        timestamptz release_date
+        timestamptz start_time
+        timestamptz due_date
+        timestamptz finish_time
+    }
+
+    operations {
+        text shift_id PK, FK
+        text id PK
+        timestamptz created_at
+        jsonb payload
+        bigint priority
+        text job_id FK
+        jsonb dependencies
+        text state
+        text outcome
+        text termination_reason
+        bigint retry_count
+        timestamptz start_time
+        timestamptz finish_time
+    }
+
+    dispatch_events {
+        text shift_id PK
+        text id PK
+        timestamptz created_at
+        text event_type
+        text operation_id
+        jsonb changes
+        jsonb meta_data
+    }
+
+    robot_state_raw {
+        text shift_id PK
+        bigint id PK
+        timestamptz created_at
+        text operating_mode
+        text state
+        text stuck_reason
+        double_precision pos_x
+        double_precision pos_y
+        double_precision pos_theta
+        double_precision velocity_x
+        double_precision velocity_y
+        double_precision velocity_omega
+        bigint current_position_id
+        bigint navigating_to_position_id
+        bigint last_navigated_position_id
+        timestamptz next_goal_timestamp
+        bigint tl_charge_state
+        bigint tr_charge_state
+        bigint bl_charge_state
+        bigint br_charge_state
+        boolean is_robot_charging
+        boolean tl_charging
+        boolean tr_charging
+        boolean bl_charging
+        boolean br_charging
+        double_precision robot_uptime
+        jsonb diagnostics
+    }
+
+    robot_state_cleaned {
+        text shift_id PK
+        bigint id PK
+        timestamptz created_at
+        text operating_mode
+        text state
+        text stuck_reason
+        double_precision pos_x
+        double_precision pos_y
+        double_precision pos_theta
+        double_precision velocity_x
+        double_precision velocity_y
+        double_precision velocity_omega
+        bigint current_position_id
+        bigint navigating_to_position_id
+        bigint last_navigated_position_id
+        timestamptz next_goal_timestamp
+        bigint tl_charge_state
+        bigint tr_charge_state
+        bigint bl_charge_state
+        bigint br_charge_state
+        boolean is_robot_charging
+        boolean tl_charging
+        boolean tr_charging
+        boolean bl_charging
+        boolean br_charging
+        double_precision robot_uptime
+        jsonb diagnostics
+    }
+
+    kits {
+        text kit_id PK
+        text color PK
+        text size PK
+        bigint quantity
+    }
+
+    qa {
+        text id PK
+        text_array question_variants
+        text answer_type
+        boolean answerable
+        text topic
+        text difficulty
+        jsonb difficulty_components
+        jsonb gold_answer
+        text nl_gold_answer
+        text_array flags
+        text notes
+        text unanswerable_category
+        text expected_behavior
+        text expected_response
+        text unanswerable_reason
+        text trap_answer
+    }
+
+    jobs ||--o{ operations : "enforced FK: shift_id + id"
+    %% Logical association only; dispatch_events has no FK constraint in schema.sql.
+    operations ||..o{ dispatch_events : "shift_id + id to shift_id + operation_id"

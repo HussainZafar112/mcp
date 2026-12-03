@@ -1,0 +1,447 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="2160" height="1740" viewBox="0 0 2160 1740">
+<defs>
+  <linearGradient id="bg" x2="0" y2="1"><stop stop-color="#101826"/><stop offset="1" stop-color="#0a1019"/></linearGradient>
+  <linearGradient id="head" x2="1" y2="1"><stop stop-color="#1b3544"/><stop offset="1" stop-color="#172635"/></linearGradient>
+  <filter id="shadow" x="-15%" y="-15%" width="130%" height="140%"><feDropShadow dx="0" dy="8" stdDeviation="10" flood-color="#000" flood-opacity=".32"/></filter>
+  <marker id="crow" viewBox="0 0 12 12" refX="11" refY="6" markerWidth="12" markerHeight="12" orient="auto-start-reverse"><path d="M1 1L11 6L1 11M1 1L1 11" fill="none" stroke="#78d9bd" stroke-width="1.5"/></marker>
+</defs>
+<rect width="100%" height="100%" fill="url(#bg)"/>
+<text x="56" y="62" fill="#eff6ff" font-family="Segoe UI,Arial,sans-serif" font-size="34" font-weight="700">MoRoOp Database ERD</text>
+<text x="58" y="96" fill="#9eb2c7" font-family="Segoe UI,Arial,sans-serif" font-size="17">PostgreSQL ? schema moroop ? keys and columns from schema.sql</text>
+<rect x="55" y="119" width="2048" height="72" rx="13" fill="#151f2c" stroke="#29394a"/>
+<text x="80" y="149" fill="#78d9bd" font-family="Segoe UI,Arial,sans-serif" font-size="14" font-weight="700">ENFORCED FOREIGN KEY</text>
+<text x="80" y="174" fill="#e6edf6" font-family="Segoe UI,Arial,sans-serif" font-size="16">jobs (shift_id, id)  1 ?????&lt;  operations (shift_id, job_id)</text>
+<line x1="1040" y1="133" x2="1040" y2="178" stroke="#344456"/>
+<text x="1070" y="149" fill="#f2c879" font-family="Segoe UI,Arial,sans-serif" font-size="14" font-weight="700">LOGICAL LINK ? NO FK CONSTRAINT</text>
+<text x="1070" y="174" fill="#e6edf6" font-family="Segoe UI,Arial,sans-serif" font-size="16">operations (shift_id, id)  1 - - -&lt;  dispatch_events (shift_id, operation_id)</text>
+
+<g filter="url(#shadow)"><rect x="55" y="222" width="650" height="418" rx="12" fill="#141e2b" stroke="#34495d" stroke-width="1.5"/>
+<path d="M67 222h626a12 12 0 0 1 12 12v46h-650v-46a12 12 0 0 1 12-12z" fill="url(#head)"/>
+<path d="M56 280h648" stroke="#34495d"/>
+<text x="77" y="259" fill="#81e1c4" font-family="Consolas,monospace" font-size="21" font-weight="700">jobs</text>
+<text x="687" y="258" fill="#8296aa" font-family="Segoe UI,Arial,sans-serif" font-size="12" text-anchor="end">12 columns</text>
+<rect x="56" y="280" width="648" height="30" fill="#192534" opacity=".55"/>
+<rect x="72" y="286" width="27" height="16" rx="4" fill="#79d9bd"/><text x="85.5" y="297.5" text-anchor="middle" fill="#12221e" font-family="Segoe UI,Arial,sans-serif" font-size="9" font-weight="800">PK</text>
+<text x="106" y="299" fill="#e5edf6" font-family="Consolas,monospace" font-size="14">shift_id</text>
+<text x="687" y="299" text-anchor="end" fill="#9aadc0" font-family="Consolas,monospace" font-size="12">text</text>
+<path d="M67 310h626" stroke="#263748" stroke-width=".7"/>
+<rect x="72" y="316" width="27" height="16" rx="4" fill="#79d9bd"/><text x="85.5" y="327.5" text-anchor="middle" fill="#12221e" font-family="Segoe UI,Arial,sans-serif" font-size="9" font-weight="800">PK</text>
+<text x="106" y="329" fill="#e5edf6" font-family="Consolas,monospace" font-size="14">id</text>
+<text x="687" y="329" text-anchor="end" fill="#9aadc0" font-family="Consolas,monospace" font-size="12">text</text>
+<path d="M67 340h626" stroke="#263748" stroke-width=".7"/>
+<rect x="56" y="340" width="648" height="30" fill="#192534" opacity=".55"/>
+<text x="72" y="359" fill="#e5edf6" font-family="Consolas,monospace" font-size="14">created_at</text>
+<text x="687" y="359" text-anchor="end" fill="#9aadc0" font-family="Consolas,monospace" font-size="12">timestamptz</text>
+<path d="M67 370h626" stroke="#263748" stroke-width=".7"/>
+<text x="72" y="389" fill="#e5edf6" font-family="Consolas,monospace" font-size="14">payload</text>
+<text x="687" y="389" text-anchor="end" fill="#9aadc0" font-family="Consolas,monospace" font-size="12">jsonb</text>
+<path d="M67 400h626" stroke="#263748" stroke-width=".7"/>
+<rect x="56" y="400" width="648" height="30" fill="#192534" opacity=".55"/>
+<text x="72" y="419" fill="#e5edf6" font-family="Consolas,monospace" font-size="14">operations</text>
+<text x="687" y="419" text-anchor="end" fill="#9aadc0" font-family="Consolas,monospace" font-size="12">jsonb</text>
+<path d="M67 430h626" stroke="#263748" stroke-width=".7"/>
+<text x="72" y="449" fill="#e5edf6" font-family="Consolas,monospace" font-size="14">state</text>
+<text x="687" y="449" text-anchor="end" fill="#9aadc0" font-family="Consolas,monospace" font-size="12">text</text>
+<path d="M67 460h626" stroke="#263748" stroke-width=".7"/>
+<rect x="56" y="460" width="648" height="30" fill="#192534" opacity=".55"/>
+<text x="72" y="479" fill="#e5edf6" font-family="Consolas,monospace" font-size="14">outcome</text>
+<text x="687" y="479" text-anchor="end" fill="#9aadc0" font-family="Consolas,monospace" font-size="12">text</text>
+<path d="M67 490h626" stroke="#263748" stroke-width=".7"/>
+<text x="72" y="509" fill="#e5edf6" font-family="Consolas,monospace" font-size="14">termination_reason</text>
+<text x="687" y="509" text-anchor="end" fill="#9aadc0" font-family="Consolas,monospace" font-size="12">text</text>
+<path d="M67 520h626" stroke="#263748" stroke-width=".7"/>
+<rect x="56" y="520" width="648" height="30" fill="#192534" opacity=".55"/>
+<text x="72" y="539" fill="#e5edf6" font-family="Consolas,monospace" font-size="14">release_date</text>
+<text x="687" y="539" text-anchor="end" fill="#9aadc0" font-family="Consolas,monospace" font-size="12">timestamptz</text>
+<path d="M67 550h626" stroke="#263748" stroke-width=".7"/>
+<text x="72" y="569" fill="#e5edf6" font-family="Consolas,monospace" font-size="14">start_time</text>
+<text x="687" y="569" text-anchor="end" fill="#9aadc0" font-family="Consolas,monospace" font-size="12">timestamptz</text>
+<path d="M67 580h626" stroke="#263748" stroke-width=".7"/>
+<rect x="56" y="580" width="648" height="30" fill="#192534" opacity=".55"/>
+<text x="72" y="599" fill="#e5edf6" font-family="Consolas,monospace" font-size="14">due_date</text>
+<text x="687" y="599" text-anchor="end" fill="#9aadc0" font-family="Consolas,monospace" font-size="12">timestamptz</text>
+<path d="M67 610h626" stroke="#263748" stroke-width=".7"/>
+<text x="72" y="629" fill="#e5edf6" font-family="Consolas,monospace" font-size="14">finish_time</text>
+<text x="687" y="629" text-anchor="end" fill="#9aadc0" font-family="Consolas,monospace" font-size="12">timestamptz</text>
+</g>
+<g filter="url(#shadow)"><rect x="755" y="222" width="650" height="448" rx="12" fill="#141e2b" stroke="#34495d" stroke-width="1.5"/>
+<path d="M767 222h626a12 12 0 0 1 12 12v46h-650v-46a12 12 0 0 1 12-12z" fill="url(#head)"/>
+<path d="M756 280h648" stroke="#34495d"/>
+<text x="777" y="259" fill="#81e1c4" font-family="Consolas,monospace" font-size="21" font-weight="700">operations</text>
+<text x="1387" y="258" fill="#8296aa" font-family="Segoe UI,Arial,sans-serif" font-size="12" text-anchor="end">13 columns</text>
+<rect x="756" y="280" width="648" height="30" fill="#192534" opacity=".55"/>
+<rect x="772" y="286" width="27" height="16" rx="4" fill="#79d9bd"/><text x="785.5" y="297.5" text-anchor="middle" fill="#12221e" font-family="Segoe UI,Arial,sans-serif" font-size="9" font-weight="800">PK</text>
+<rect x="806" y="286" width="27" height="16" rx="4" fill="#f1c878"/><text x="819.5" y="297.5" text-anchor="middle" fill="#2c2110" font-family="Segoe UI,Arial,sans-serif" font-size="9" font-weight="800">FK</text>
+<text x="840" y="299" fill="#e5edf6" font-family="Consolas,monospace" font-size="14">shift_id</text>
+<text x="1387" y="299" text-anchor="end" fill="#9aadc0" font-family="Consolas,monospace" font-size="12">text</text>
+<path d="M767 310h626" stroke="#263748" stroke-width=".7"/>
+<rect x="772" y="316" width="27" height="16" rx="4" fill="#79d9bd"/><text x="785.5" y="327.5" text-anchor="middle" fill="#12221e" font-family="Segoe UI,Arial,sans-serif" font-size="9" font-weight="800">PK</text>
+<text x="806" y="329" fill="#e5edf6" font-family="Consolas,monospace" font-size="14">id</text>
+<text x="1387" y="329" text-anchor="end" fill="#9aadc0" font-family="Consolas,monospace" font-size="12">text</text>
+<path d="M767 340h626" stroke="#263748" stroke-width=".7"/>
+<rect x="756" y="340" width="648" height="30" fill="#192534" opacity=".55"/>
+<text x="772" y="359" fill="#e5edf6" font-family="Consolas,monospace" font-size="14">created_at</text>
+<text x="1387" y="359" text-anchor="end" fill="#9aadc0" font-family="Consolas,monospace" font-size="12">timestamptz</text>
+<path d="M767 370h626" stroke="#263748" stroke-width=".7"/>
+<text x="772" y="389" fill="#e5edf6" font-family="Consolas,monospace" font-size="14">payload</text>
+<text x="1387" y="389" text-anchor="end" fill="#9aadc0" font-family="Consolas,monospace" font-size="12">jsonb</text>
+<path d="M767 400h626" stroke="#263748" stroke-width=".7"/>
+<rect x="756" y="400" width="648" height="30" fill="#192534" opacity=".55"/>
+<text x="772" y="419" fill="#e5edf6" font-family="Consolas,monospace" font-size="14">priority</text>
+<text x="1387" y="419" text-anchor="end" fill="#9aadc0" font-family="Consolas,monospace" font-size="12">bigint</text>
+<path d="M767 430h626" stroke="#263748" stroke-width=".7"/>
+<rect x="772" y="436" width="27" height="16" rx="4" fill="#f1c878"/><text x="785.5" y="447.5" text-anchor="middle" fill="#2c2110" font-family="Segoe UI,Arial,sans-serif" font-size="9" font-weight="800">FK</text>
+<text x="806" y="449" fill="#e5edf6" font-family="Consolas,monospace" font-size="14">job_id</text>
+<text x="1387" y="449" text-anchor="end" fill="#9aadc0" font-family="Consolas,monospace" font-size="12">text</text>
+<path d="M767 460h626" stroke="#263748" stroke-width=".7"/>
+<rect x="756" y="460" width="648" height="30" fill="#192534" opacity=".55"/>
+<text x="772" y="479" fill="#e5edf6" font-family="Consolas,monospace" font-size="14">dependencies</text>
+<text x="1387" y="479" text-anchor="end" fill="#9aadc0" font-family="Consolas,monospace" font-size="12">jsonb</text>
+<path d="M767 490h626" stroke="#263748" stroke-width=".7"/>
+<text x="772" y="509" fill="#e5edf6" font-family="Consolas,monospace" font-size="14">state</text>
+<text x="1387" y="509" text-anchor="end" fill="#9aadc0" font-family="Consolas,monospace" font-size="12">text</text>
+<path d="M767 520h626" stroke="#263748" stroke-width=".7"/>
+<rect x="756" y="520" width="648" height="30" fill="#192534" opacity=".55"/>
+<text x="772" y="539" fill="#e5edf6" font-family="Consolas,monospace" font-size="14">outcome</text>
+<text x="1387" y="539" text-anchor="end" fill="#9aadc0" font-family="Consolas,monospace" font-size="12">text</text>
+<path d="M767 550h626" stroke="#263748" stroke-width=".7"/>
+<text x="772" y="569" fill="#e5edf6" font-family="Consolas,monospace" font-size="14">termination_reason</text>
+<text x="1387" y="569" text-anchor="end" fill="#9aadc0" font-family="Consolas,monospace" font-size="12">text</text>
+<path d="M767 580h626" stroke="#263748" stroke-width=".7"/>
+<rect x="756" y="580" width="648" height="30" fill="#192534" opacity=".55"/>
+<text x="772" y="599" fill="#e5edf6" font-family="Consolas,monospace" font-size="14">retry_count</text>
+<text x="1387" y="599" text-anchor="end" fill="#9aadc0" font-family="Consolas,monospace" font-size="12">bigint</text>
+<path d="M767 610h626" stroke="#263748" stroke-width=".7"/>
+<text x="772" y="629" fill="#e5edf6" font-family="Consolas,monospace" font-size="14">start_time</text>
+<text x="1387" y="629" text-anchor="end" fill="#9aadc0" font-family="Consolas,monospace" font-size="12">timestamptz</text>
+<path d="M767 640h626" stroke="#263748" stroke-width=".7"/>
+<rect x="756" y="640" width="648" height="30" fill="#192534" opacity=".55"/>
+<text x="772" y="659" fill="#e5edf6" font-family="Consolas,monospace" font-size="14">finish_time</text>
+<text x="1387" y="659" text-anchor="end" fill="#9aadc0" font-family="Consolas,monospace" font-size="12">timestamptz</text>
+</g>
+<g filter="url(#shadow)"><rect x="1455" y="222" width="650" height="268" rx="12" fill="#141e2b" stroke="#34495d" stroke-width="1.5"/>
+<path d="M1467 222h626a12 12 0 0 1 12 12v46h-650v-46a12 12 0 0 1 12-12z" fill="url(#head)"/>
+<path d="M1456 280h648" stroke="#34495d"/>
+<text x="1477" y="259" fill="#81e1c4" font-family="Consolas,monospace" font-size="21" font-weight="700">dispatch_events</text>
+<text x="2087" y="258" fill="#8296aa" font-family="Segoe UI,Arial,sans-serif" font-size="12" text-anchor="end">7 columns</text>
+<rect x="1456" y="280" width="648" height="30" fill="#192534" opacity=".55"/>
+<rect x="1472" y="286" width="27" height="16" rx="4" fill="#79d9bd"/><text x="1485.5" y="297.5" text-anchor="middle" fill="#12221e" font-family="Segoe UI,Arial,sans-serif" font-size="9" font-weight="800">PK</text>
+<text x="1506" y="299" fill="#e5edf6" font-family="Consolas,monospace" font-size="14">shift_id</text>
+<text x="2087" y="299" text-anchor="end" fill="#9aadc0" font-family="Consolas,monospace" font-size="12">text</text>
+<path d="M1467 310h626" stroke="#263748" stroke-width=".7"/>
+<rect x="1472" y="316" width="27" height="16" rx="4" fill="#79d9bd"/><text x="1485.5" y="327.5" text-anchor="middle" fill="#12221e" font-family="Segoe UI,Arial,sans-serif" font-size="9" font-weight="800">PK</text>
+<text x="1506" y="329" fill="#e5edf6" font-family="Consolas,monospace" font-size="14">id</text>
+<text x="2087" y="329" text-anchor="end" fill="#9aadc0" font-family="Consolas,monospace" font-size="12">text</text>
+<path d="M1467 340h626" stroke="#263748" stroke-width=".7"/>
+<rect x="1456" y="340" width="648" height="30" fill="#192534" opacity=".55"/>
+<text x="1472" y="359" fill="#e5edf6" font-family="Consolas,monospace" font-size="14">created_at</text>
+<text x="2087" y="359" text-anchor="end" fill="#9aadc0" font-family="Consolas,monospace" font-size="12">timestamptz</text>
+<path d="M1467 370h626" stroke="#263748" stroke-width=".7"/>
+<text x="1472" y="389" fill="#e5edf6" font-family="Consolas,monospace" font-size="14">event_type</text>
+<text x="2087" y="389" text-anchor="end" fill="#9aadc0" font-family="Consolas,monospace" font-size="12">text</text>
+<path d="M1467 400h626" stroke="#263748" stroke-width=".7"/>
+<rect x="1456" y="400" width="648" height="30" fill="#192534" opacity=".55"/>
+<text x="1472" y="419" fill="#e5edf6" font-family="Consolas,monospace" font-size="14">operation_id</text>
+<text x="2087" y="419" text-anchor="end" fill="#9aadc0" font-family="Consolas,monospace" font-size="12">text</text>
+<path d="M1467 430h626" stroke="#263748" stroke-width=".7"/>
+<text x="1472" y="449" fill="#e5edf6" font-family="Consolas,monospace" font-size="14">changes</text>
+<text x="2087" y="449" text-anchor="end" fill="#9aadc0" font-family="Consolas,monospace" font-size="12">jsonb</text>
+<path d="M1467 460h626" stroke="#263748" stroke-width=".7"/>
+<rect x="1456" y="460" width="648" height="30" fill="#192534" opacity=".55"/>
+<text x="1472" y="479" fill="#e5edf6" font-family="Consolas,monospace" font-size="14">meta_data</text>
+<text x="2087" y="479" text-anchor="end" fill="#9aadc0" font-family="Consolas,monospace" font-size="12">jsonb</text>
+</g>
+<line x1="707" y1="497" x2="754" y2="497" stroke="#78d9bd" stroke-width="2" marker-end="url(#crow)"/>
+<line x1="1407" y1="497" x2="1454" y2="497" stroke="#f2c879" stroke-width="2" stroke-dasharray="5 5" marker-end="url(#crow)"/>
+<text x="56" y="722" fill="#d5e0eb" font-family="Segoe UI,Arial,sans-serif" font-size="19" font-weight="700">Robot telemetry</text>
+<text x="236" y="722" fill="#8fa4b8" font-family="Segoe UI,Arial,sans-serif" font-size="14">parallel datasets ? both keyed by shift_id + id</text>
+<g filter="url(#shadow)"><rect x="55" y="742" width="670" height="814" rx="12" fill="#141e2b" stroke="#34495d" stroke-width="1.5"/>
+<path d="M67 742h646a12 12 0 0 1 12 12v46h-670v-46a12 12 0 0 1 12-12z" fill="url(#head)"/>
+<path d="M56 800h668" stroke="#34495d"/>
+<text x="77" y="779" fill="#81e1c4" font-family="Consolas,monospace" font-size="21" font-weight="700">robot_state_raw</text>
+<text x="707" y="778" fill="#8296aa" font-family="Segoe UI,Arial,sans-serif" font-size="12" text-anchor="end">27 columns</text>
+<rect x="56" y="800" width="668" height="28" fill="#192534" opacity=".55"/>
+<rect x="72" y="806" width="27" height="16" rx="4" fill="#79d9bd"/><text x="85.5" y="817.5" text-anchor="middle" fill="#12221e" font-family="Segoe UI,Arial,sans-serif" font-size="9" font-weight="800">PK</text>
+<text x="106" y="819" fill="#e5edf6" font-family="Consolas,monospace" font-size="14">shift_id</text>
+<text x="707" y="819" text-anchor="end" fill="#9aadc0" font-family="Consolas,monospace" font-size="12">text</text>
+<path d="M67 828h646" stroke="#263748" stroke-width=".7"/>
+<rect x="72" y="834" width="27" height="16" rx="4" fill="#79d9bd"/><text x="85.5" y="845.5" text-anchor="middle" fill="#12221e" font-family="Segoe UI,Arial,sans-serif" font-size="9" font-weight="800">PK</text>
+<text x="106" y="847" fill="#e5edf6" font-family="Consolas,monospace" font-size="14">id</text>
+<text x="707" y="847" text-anchor="end" fill="#9aadc0" font-family="Consolas,monospace" font-size="12">bigint</text>
+<path d="M67 856h646" stroke="#263748" stroke-width=".7"/>
+<rect x="56" y="856" width="668" height="28" fill="#192534" opacity=".55"/>
+<text x="72" y="875" fill="#e5edf6" font-family="Consolas,monospace" font-size="14">created_at</text>
+<text x="707" y="875" text-anchor="end" fill="#9aadc0" font-family="Consolas,monospace" font-size="12">timestamptz</text>
+<path d="M67 884h646" stroke="#263748" stroke-width=".7"/>
+<text x="72" y="903" fill="#e5edf6" font-family="Consolas,monospace" font-size="14">operating_mode</text>
+<text x="707" y="903" text-anchor="end" fill="#9aadc0" font-family="Consolas,monospace" font-size="12">text</text>
+<path d="M67 912h646" stroke="#263748" stroke-width=".7"/>
+<rect x="56" y="912" width="668" height="28" fill="#192534" opacity=".55"/>
+<text x="72" y="931" fill="#e5edf6" font-family="Consolas,monospace" font-size="14">state</text>
+<text x="707" y="931" text-anchor="end" fill="#9aadc0" font-family="Consolas,monospace" font-size="12">text</text>
+<path d="M67 940h646" stroke="#263748" stroke-width=".7"/>
+<text x="72" y="959" fill="#e5edf6" font-family="Consolas,monospace" font-size="14">stuck_reason</text>
+<text x="707" y="959" text-anchor="end" fill="#9aadc0" font-family="Consolas,monospace" font-size="12">text</text>
+<path d="M67 968h646" stroke="#263748" stroke-width=".7"/>
+<rect x="56" y="968" width="668" height="28" fill="#192534" opacity=".55"/>
+<text x="72" y="987" fill="#e5edf6" font-family="Consolas,monospace" font-size="14">pos_x</text>
+<text x="707" y="987" text-anchor="end" fill="#9aadc0" font-family="Consolas,monospace" font-size="12">double_precision</text>
+<path d="M67 996h646" stroke="#263748" stroke-width=".7"/>
+<text x="72" y="1015" fill="#e5edf6" font-family="Consolas,monospace" font-size="14">pos_y</text>
+<text x="707" y="1015" text-anchor="end" fill="#9aadc0" font-family="Consolas,monospace" font-size="12">double_precision</text>
+<path d="M67 1024h646" stroke="#263748" stroke-width=".7"/>
+<rect x="56" y="1024" width="668" height="28" fill="#192534" opacity=".55"/>
+<text x="72" y="1043" fill="#e5edf6" font-family="Consolas,monospace" font-size="14">pos_theta</text>
+<text x="707" y="1043" text-anchor="end" fill="#9aadc0" font-family="Consolas,monospace" font-size="12">double_precision</text>
+<path d="M67 1052h646" stroke="#263748" stroke-width=".7"/>
+<text x="72" y="1071" fill="#e5edf6" font-family="Consolas,monospace" font-size="14">velocity_x</text>
+<text x="707" y="1071" text-anchor="end" fill="#9aadc0" font-family="Consolas,monospace" font-size="12">double_precision</text>
+<path d="M67 1080h646" stroke="#263748" stroke-width=".7"/>
+<rect x="56" y="1080" width="668" height="28" fill="#192534" opacity=".55"/>
+<text x="72" y="1099" fill="#e5edf6" font-family="Consolas,monospace" font-size="14">velocity_y</text>
+<text x="707" y="1099" text-anchor="end" fill="#9aadc0" font-family="Consolas,monospace" font-size="12">double_precision</text>
+<path d="M67 1108h646" stroke="#263748" stroke-width=".7"/>
+<text x="72" y="1127" fill="#e5edf6" font-family="Consolas,monospace" font-size="14">velocity_omega</text>
+<text x="707" y="1127" text-anchor="end" fill="#9aadc0" font-family="Consolas,monospace" font-size="12">double_precision</text>
+<path d="M67 1136h646" stroke="#263748" stroke-width=".7"/>
+<rect x="56" y="1136" width="668" height="28" fill="#192534" opacity=".55"/>
+<text x="72" y="1155" fill="#e5edf6" font-family="Consolas,monospace" font-size="14">current_position_id</text>
+<text x="707" y="1155" text-anchor="end" fill="#9aadc0" font-family="Consolas,monospace" font-size="12">bigint</text>
+<path d="M67 1164h646" stroke="#263748" stroke-width=".7"/>
+<text x="72" y="1183" fill="#e5edf6" font-family="Consolas,monospace" font-size="14">navigating_to_position_id</text>
+<text x="707" y="1183" text-anchor="end" fill="#9aadc0" font-family="Consolas,monospace" font-size="12">bigint</text>
+<path d="M67 1192h646" stroke="#263748" stroke-width=".7"/>
+<rect x="56" y="1192" width="668" height="28" fill="#192534" opacity=".55"/>
+<text x="72" y="1211" fill="#e5edf6" font-family="Consolas,monospace" font-size="14">last_navigated_position_id</text>
+<text x="707" y="1211" text-anchor="end" fill="#9aadc0" font-family="Consolas,monospace" font-size="12">bigint</text>
+<path d="M67 1220h646" stroke="#263748" stroke-width=".7"/>
+<text x="72" y="1239" fill="#e5edf6" font-family="Consolas,monospace" font-size="14">next_goal_timestamp</text>
+<text x="707" y="1239" text-anchor="end" fill="#9aadc0" font-family="Consolas,monospace" font-size="12">timestamptz</text>
+<path d="M67 1248h646" stroke="#263748" stroke-width=".7"/>
+<rect x="56" y="1248" width="668" height="28" fill="#192534" opacity=".55"/>
+<text x="72" y="1267" fill="#e5edf6" font-family="Consolas,monospace" font-size="14">tl_charge_state</text>
+<text x="707" y="1267" text-anchor="end" fill="#9aadc0" font-family="Consolas,monospace" font-size="12">bigint</text>
+<path d="M67 1276h646" stroke="#263748" stroke-width=".7"/>
+<text x="72" y="1295" fill="#e5edf6" font-family="Consolas,monospace" font-size="14">tr_charge_state</text>
+<text x="707" y="1295" text-anchor="end" fill="#9aadc0" font-family="Consolas,monospace" font-size="12">bigint</text>
+<path d="M67 1304h646" stroke="#263748" stroke-width=".7"/>
+<rect x="56" y="1304" width="668" height="28" fill="#192534" opacity=".55"/>
+<text x="72" y="1323" fill="#e5edf6" font-family="Consolas,monospace" font-size="14">bl_charge_state</text>
+<text x="707" y="1323" text-anchor="end" fill="#9aadc0" font-family="Consolas,monospace" font-size="12">bigint</text>
+<path d="M67 1332h646" stroke="#263748" stroke-width=".7"/>
+<text x="72" y="1351" fill="#e5edf6" font-family="Consolas,monospace" font-size="14">br_charge_state</text>
+<text x="707" y="1351" text-anchor="end" fill="#9aadc0" font-family="Consolas,monospace" font-size="12">bigint</text>
+<path d="M67 1360h646" stroke="#263748" stroke-width=".7"/>
+<rect x="56" y="1360" width="668" height="28" fill="#192534" opacity=".55"/>
+<text x="72" y="1379" fill="#e5edf6" font-family="Consolas,monospace" font-size="14">is_robot_charging</text>
+<text x="707" y="1379" text-anchor="end" fill="#9aadc0" font-family="Consolas,monospace" font-size="12">boolean</text>
+<path d="M67 1388h646" stroke="#263748" stroke-width=".7"/>
+<text x="72" y="1407" fill="#e5edf6" font-family="Consolas,monospace" font-size="14">tl_charging</text>
+<text x="707" y="1407" text-anchor="end" fill="#9aadc0" font-family="Consolas,monospace" font-size="12">boolean</text>
+<path d="M67 1416h646" stroke="#263748" stroke-width=".7"/>
+<rect x="56" y="1416" width="668" height="28" fill="#192534" opacity=".55"/>
+<text x="72" y="1435" fill="#e5edf6" font-family="Consolas,monospace" font-size="14">tr_charging</text>
+<text x="707" y="1435" text-anchor="end" fill="#9aadc0" font-family="Consolas,monospace" font-size="12">boolean</text>
+<path d="M67 1444h646" stroke="#263748" stroke-width=".7"/>
+<text x="72" y="1463" fill="#e5edf6" font-family="Consolas,monospace" font-size="14">bl_charging</text>
+<text x="707" y="1463" text-anchor="end" fill="#9aadc0" font-family="Consolas,monospace" font-size="12">boolean</text>
+<path d="M67 1472h646" stroke="#263748" stroke-width=".7"/>
+<rect x="56" y="1472" width="668" height="28" fill="#192534" opacity=".55"/>
+<text x="72" y="1491" fill="#e5edf6" font-family="Consolas,monospace" font-size="14">br_charging</text>
+<text x="707" y="1491" text-anchor="end" fill="#9aadc0" font-family="Consolas,monospace" font-size="12">boolean</text>
+<path d="M67 1500h646" stroke="#263748" stroke-width=".7"/>
+<text x="72" y="1519" fill="#e5edf6" font-family="Consolas,monospace" font-size="14">robot_uptime</text>
+<text x="707" y="1519" text-anchor="end" fill="#9aadc0" font-family="Consolas,monospace" font-size="12">double_precision</text>
+<path d="M67 1528h646" stroke="#263748" stroke-width=".7"/>
+<rect x="56" y="1528" width="668" height="28" fill="#192534" opacity=".55"/>
+<text x="72" y="1547" fill="#e5edf6" font-family="Consolas,monospace" font-size="14">diagnostics</text>
+<text x="707" y="1547" text-anchor="end" fill="#9aadc0" font-family="Consolas,monospace" font-size="12">jsonb</text>
+</g>
+<g filter="url(#shadow)"><rect x="765" y="742" width="670" height="814" rx="12" fill="#141e2b" stroke="#34495d" stroke-width="1.5"/>
+<path d="M777 742h646a12 12 0 0 1 12 12v46h-670v-46a12 12 0 0 1 12-12z" fill="url(#head)"/>
+<path d="M766 800h668" stroke="#34495d"/>
+<text x="787" y="779" fill="#81e1c4" font-family="Consolas,monospace" font-size="21" font-weight="700">robot_state_cleaned</text>
+<text x="1417" y="778" fill="#8296aa" font-family="Segoe UI,Arial,sans-serif" font-size="12" text-anchor="end">27 columns</text>
+<rect x="766" y="800" width="668" height="28" fill="#192534" opacity=".55"/>
+<rect x="782" y="806" width="27" height="16" rx="4" fill="#79d9bd"/><text x="795.5" y="817.5" text-anchor="middle" fill="#12221e" font-family="Segoe UI,Arial,sans-serif" font-size="9" font-weight="800">PK</text>
+<text x="816" y="819" fill="#e5edf6" font-family="Consolas,monospace" font-size="14">shift_id</text>
+<text x="1417" y="819" text-anchor="end" fill="#9aadc0" font-family="Consolas,monospace" font-size="12">text</text>
+<path d="M777 828h646" stroke="#263748" stroke-width=".7"/>
+<rect x="782" y="834" width="27" height="16" rx="4" fill="#79d9bd"/><text x="795.5" y="845.5" text-anchor="middle" fill="#12221e" font-family="Segoe UI,Arial,sans-serif" font-size="9" font-weight="800">PK</text>
+<text x="816" y="847" fill="#e5edf6" font-family="Consolas,monospace" font-size="14">id</text>
+<text x="1417" y="847" text-anchor="end" fill="#9aadc0" font-family="Consolas,monospace" font-size="12">bigint</text>
+<path d="M777 856h646" stroke="#263748" stroke-width=".7"/>
+<rect x="766" y="856" width="668" height="28" fill="#192534" opacity=".55"/>
+<text x="782" y="875" fill="#e5edf6" font-family="Consolas,monospace" font-size="14">created_at</text>
+<text x="1417" y="875" text-anchor="end" fill="#9aadc0" font-family="Consolas,monospace" font-size="12">timestamptz</text>
+<path d="M777 884h646" stroke="#263748" stroke-width=".7"/>
+<text x="782" y="903" fill="#e5edf6" font-family="Consolas,monospace" font-size="14">operating_mode</text>
+<text x="1417" y="903" text-anchor="end" fill="#9aadc0" font-family="Consolas,monospace" font-size="12">text</text>
+<path d="M777 912h646" stroke="#263748" stroke-width=".7"/>
+<rect x="766" y="912" width="668" height="28" fill="#192534" opacity=".55"/>
+<text x="782" y="931" fill="#e5edf6" font-family="Consolas,monospace" font-size="14">state</text>
+<text x="1417" y="931" text-anchor="end" fill="#9aadc0" font-family="Consolas,monospace" font-size="12">text</text>
+<path d="M777 940h646" stroke="#263748" stroke-width=".7"/>
+<text x="782" y="959" fill="#e5edf6" font-family="Consolas,monospace" font-size="14">stuck_reason</text>
+<text x="1417" y="959" text-anchor="end" fill="#9aadc0" font-family="Consolas,monospace" font-size="12">text</text>
+<path d="M777 968h646" stroke="#263748" stroke-width=".7"/>
+<rect x="766" y="968" width="668" height="28" fill="#192534" opacity=".55"/>
+<text x="782" y="987" fill="#e5edf6" font-family="Consolas,monospace" font-size="14">pos_x</text>
+<text x="1417" y="987" text-anchor="end" fill="#9aadc0" font-family="Consolas,monospace" font-size="12">double_precision</text>
+<path d="M777 996h646" stroke="#263748" stroke-width=".7"/>
+<text x="782" y="1015" fill="#e5edf6" font-family="Consolas,monospace" font-size="14">pos_y</text>
+<text x="1417" y="1015" text-anchor="end" fill="#9aadc0" font-family="Consolas,monospace" font-size="12">double_precision</text>
+<path d="M777 1024h646" stroke="#263748" stroke-width=".7"/>
+<rect x="766" y="1024" width="668" height="28" fill="#192534" opacity=".55"/>
+<text x="782" y="1043" fill="#e5edf6" font-family="Consolas,monospace" font-size="14">pos_theta</text>
+<text x="1417" y="1043" text-anchor="end" fill="#9aadc0" font-family="Consolas,monospace" font-size="12">double_precision</text>
+<path d="M777 1052h646" stroke="#263748" stroke-width=".7"/>
+<text x="782" y="1071" fill="#e5edf6" font-family="Consolas,monospace" font-size="14">velocity_x</text>
+<text x="1417" y="1071" text-anchor="end" fill="#9aadc0" font-family="Consolas,monospace" font-size="12">double_precision</text>
+<path d="M777 1080h646" stroke="#263748" stroke-width=".7"/>
+<rect x="766" y="1080" width="668" height="28" fill="#192534" opacity=".55"/>
+<text x="782" y="1099" fill="#e5edf6" font-family="Consolas,monospace" font-size="14">velocity_y</text>
+<text x="1417" y="1099" text-anchor="end" fill="#9aadc0" font-family="Consolas,monospace" font-size="12">double_precision</text>
+<path d="M777 1108h646" stroke="#263748" stroke-width=".7"/>
+<text x="782" y="1127" fill="#e5edf6" font-family="Consolas,monospace" font-size="14">velocity_omega</text>
+<text x="1417" y="1127" text-anchor="end" fill="#9aadc0" font-family="Consolas,monospace" font-size="12">double_precision</text>
+<path d="M777 1136h646" stroke="#263748" stroke-width=".7"/>
+<rect x="766" y="1136" width="668" height="28" fill="#192534" opacity=".55"/>
+<text x="782" y="1155" fill="#e5edf6" font-family="Consolas,monospace" font-size="14">current_position_id</text>
+<text x="1417" y="1155" text-anchor="end" fill="#9aadc0" font-family="Consolas,monospace" font-size="12">bigint</text>
+<path d="M777 1164h646" stroke="#263748" stroke-width=".7"/>
+<text x="782" y="1183" fill="#e5edf6" font-family="Consolas,monospace" font-size="14">navigating_to_position_id</text>
+<text x="1417" y="1183" text-anchor="end" fill="#9aadc0" font-family="Consolas,monospace" font-size="12">bigint</text>
+<path d="M777 1192h646" stroke="#263748" stroke-width=".7"/>
+<rect x="766" y="1192" width="668" height="28" fill="#192534" opacity=".55"/>
+<text x="782" y="1211" fill="#e5edf6" font-family="Consolas,monospace" font-size="14">last_navigated_position_id</text>
+<text x="1417" y="1211" text-anchor="end" fill="#9aadc0" font-family="Consolas,monospace" font-size="12">bigint</text>
+<path d="M777 1220h646" stroke="#263748" stroke-width=".7"/>
+<text x="782" y="1239" fill="#e5edf6" font-family="Consolas,monospace" font-size="14">next_goal_timestamp</text>
+<text x="1417" y="1239" text-anchor="end" fill="#9aadc0" font-family="Consolas,monospace" font-size="12">timestamptz</text>
+<path d="M777 1248h646" stroke="#263748" stroke-width=".7"/>
+<rect x="766" y="1248" width="668" height="28" fill="#192534" opacity=".55"/>
+<text x="782" y="1267" fill="#e5edf6" font-family="Consolas,monospace" font-size="14">tl_charge_state</text>
+<text x="1417" y="1267" text-anchor="end" fill="#9aadc0" font-family="Consolas,monospace" font-size="12">bigint</text>
+<path d="M777 1276h646" stroke="#263748" stroke-width=".7"/>
+<text x="782" y="1295" fill="#e5edf6" font-family="Consolas,monospace" font-size="14">tr_charge_state</text>
+<text x="1417" y="1295" text-anchor="end" fill="#9aadc0" font-family="Consolas,monospace" font-size="12">bigint</text>
+<path d="M777 1304h646" stroke="#263748" stroke-width=".7"/>
+<rect x="766" y="1304" width="668" height="28" fill="#192534" opacity=".55"/>
+<text x="782" y="1323" fill="#e5edf6" font-family="Consolas,monospace" font-size="14">bl_charge_state</text>
+<text x="1417" y="1323" text-anchor="end" fill="#9aadc0" font-family="Consolas,monospace" font-size="12">bigint</text>
+<path d="M777 1332h646" stroke="#263748" stroke-width=".7"/>
+<text x="782" y="1351" fill="#e5edf6" font-family="Consolas,monospace" font-size="14">br_charge_state</text>
+<text x="1417" y="1351" text-anchor="end" fill="#9aadc0" font-family="Consolas,monospace" font-size="12">bigint</text>
+<path d="M777 1360h646" stroke="#263748" stroke-width=".7"/>
+<rect x="766" y="1360" width="668" height="28" fill="#192534" opacity=".55"/>
+<text x="782" y="1379" fill="#e5edf6" font-family="Consolas,monospace" font-size="14">is_robot_charging</text>
+<text x="1417" y="1379" text-anchor="end" fill="#9aadc0" font-family="Consolas,monospace" font-size="12">boolean</text>
+<path d="M777 1388h646" stroke="#263748" stroke-width=".7"/>
+<text x="782" y="1407" fill="#e5edf6" font-family="Consolas,monospace" font-size="14">tl_charging</text>
+<text x="1417" y="1407" text-anchor="end" fill="#9aadc0" font-family="Consolas,monospace" font-size="12">boolean</text>
+<path d="M777 1416h646" stroke="#263748" stroke-width=".7"/>
+<rect x="766" y="1416" width="668" height="28" fill="#192534" opacity=".55"/>
+<text x="782" y="1435" fill="#e5edf6" font-family="Consolas,monospace" font-size="14">tr_charging</text>
+<text x="1417" y="1435" text-anchor="end" fill="#9aadc0" font-family="Consolas,monospace" font-size="12">boolean</text>
+<path d="M777 1444h646" stroke="#263748" stroke-width=".7"/>
+<text x="782" y="1463" fill="#e5edf6" font-family="Consolas,monospace" font-size="14">bl_charging</text>
+<text x="1417" y="1463" text-anchor="end" fill="#9aadc0" font-family="Consolas,monospace" font-size="12">boolean</text>
+<path d="M777 1472h646" stroke="#263748" stroke-width=".7"/>
+<rect x="766" y="1472" width="668" height="28" fill="#192534" opacity=".55"/>
+<text x="782" y="1491" fill="#e5edf6" font-family="Consolas,monospace" font-size="14">br_charging</text>
+<text x="1417" y="1491" text-anchor="end" fill="#9aadc0" font-family="Consolas,monospace" font-size="12">boolean</text>
+<path d="M777 1500h646" stroke="#263748" stroke-width=".7"/>
+<text x="782" y="1519" fill="#e5edf6" font-family="Consolas,monospace" font-size="14">robot_uptime</text>
+<text x="1417" y="1519" text-anchor="end" fill="#9aadc0" font-family="Consolas,monospace" font-size="12">double_precision</text>
+<path d="M777 1528h646" stroke="#263748" stroke-width=".7"/>
+<rect x="766" y="1528" width="668" height="28" fill="#192534" opacity=".55"/>
+<text x="782" y="1547" fill="#e5edf6" font-family="Consolas,monospace" font-size="14">diagnostics</text>
+<text x="1417" y="1547" text-anchor="end" fill="#9aadc0" font-family="Consolas,monospace" font-size="12">jsonb</text>
+</g>
+<g filter="url(#shadow)"><rect x="1475" y="742" width="628" height="178" rx="12" fill="#141e2b" stroke="#34495d" stroke-width="1.5"/>
+<path d="M1487 742h604a12 12 0 0 1 12 12v46h-628v-46a12 12 0 0 1 12-12z" fill="url(#head)"/>
+<path d="M1476 800h626" stroke="#34495d"/>
+<text x="1497" y="779" fill="#81e1c4" font-family="Consolas,monospace" font-size="21" font-weight="700">kits</text>
+<text x="2085" y="778" fill="#8296aa" font-family="Segoe UI,Arial,sans-serif" font-size="12" text-anchor="end">4 columns</text>
+<rect x="1476" y="800" width="626" height="30" fill="#192534" opacity=".55"/>
+<rect x="1492" y="806" width="27" height="16" rx="4" fill="#79d9bd"/><text x="1505.5" y="817.5" text-anchor="middle" fill="#12221e" font-family="Segoe UI,Arial,sans-serif" font-size="9" font-weight="800">PK</text>
+<text x="1526" y="819" fill="#e5edf6" font-family="Consolas,monospace" font-size="14">kit_id</text>
+<text x="2085" y="819" text-anchor="end" fill="#9aadc0" font-family="Consolas,monospace" font-size="12">text</text>
+<path d="M1487 830h604" stroke="#263748" stroke-width=".7"/>
+<rect x="1492" y="836" width="27" height="16" rx="4" fill="#79d9bd"/><text x="1505.5" y="847.5" text-anchor="middle" fill="#12221e" font-family="Segoe UI,Arial,sans-serif" font-size="9" font-weight="800">PK</text>
+<text x="1526" y="849" fill="#e5edf6" font-family="Consolas,monospace" font-size="14">color</text>
+<text x="2085" y="849" text-anchor="end" fill="#9aadc0" font-family="Consolas,monospace" font-size="12">text</text>
+<path d="M1487 860h604" stroke="#263748" stroke-width=".7"/>
+<rect x="1476" y="860" width="626" height="30" fill="#192534" opacity=".55"/>
+<rect x="1492" y="866" width="27" height="16" rx="4" fill="#79d9bd"/><text x="1505.5" y="877.5" text-anchor="middle" fill="#12221e" font-family="Segoe UI,Arial,sans-serif" font-size="9" font-weight="800">PK</text>
+<text x="1526" y="879" fill="#e5edf6" font-family="Consolas,monospace" font-size="14">size</text>
+<text x="2085" y="879" text-anchor="end" fill="#9aadc0" font-family="Consolas,monospace" font-size="12">text</text>
+<path d="M1487 890h604" stroke="#263748" stroke-width=".7"/>
+<text x="1492" y="909" fill="#e5edf6" font-family="Consolas,monospace" font-size="14">quantity</text>
+<text x="2085" y="909" text-anchor="end" fill="#9aadc0" font-family="Consolas,monospace" font-size="12">bigint</text>
+</g>
+<g filter="url(#shadow)"><rect x="1475" y="957" width="628" height="538" rx="12" fill="#141e2b" stroke="#34495d" stroke-width="1.5"/>
+<path d="M1487 957h604a12 12 0 0 1 12 12v46h-628v-46a12 12 0 0 1 12-12z" fill="url(#head)"/>
+<path d="M1476 1015h626" stroke="#34495d"/>
+<text x="1497" y="994" fill="#81e1c4" font-family="Consolas,monospace" font-size="21" font-weight="700">qa</text>
+<text x="2085" y="993" fill="#8296aa" font-family="Segoe UI,Arial,sans-serif" font-size="12" text-anchor="end">16 columns</text>
+<rect x="1476" y="1015" width="626" height="30" fill="#192534" opacity=".55"/>
+<rect x="1492" y="1021" width="27" height="16" rx="4" fill="#79d9bd"/><text x="1505.5" y="1032.5" text-anchor="middle" fill="#12221e" font-family="Segoe UI,Arial,sans-serif" font-size="9" font-weight="800">PK</text>
+<text x="1526" y="1034" fill="#e5edf6" font-family="Consolas,monospace" font-size="14">id</text>
+<text x="2085" y="1034" text-anchor="end" fill="#9aadc0" font-family="Consolas,monospace" font-size="12">text</text>
+<path d="M1487 1045h604" stroke="#263748" stroke-width=".7"/>
+<text x="1492" y="1064" fill="#e5edf6" font-family="Consolas,monospace" font-size="14">question_variants</text>
+<text x="2085" y="1064" text-anchor="end" fill="#9aadc0" font-family="Consolas,monospace" font-size="12">text_array</text>
+<path d="M1487 1075h604" stroke="#263748" stroke-width=".7"/>
+<rect x="1476" y="1075" width="626" height="30" fill="#192534" opacity=".55"/>
+<text x="1492" y="1094" fill="#e5edf6" font-family="Consolas,monospace" font-size="14">answer_type</text>
+<text x="2085" y="1094" text-anchor="end" fill="#9aadc0" font-family="Consolas,monospace" font-size="12">text</text>
+<path d="M1487 1105h604" stroke="#263748" stroke-width=".7"/>
+<text x="1492" y="1124" fill="#e5edf6" font-family="Consolas,monospace" font-size="14">answerable</text>
+<text x="2085" y="1124" text-anchor="end" fill="#9aadc0" font-family="Consolas,monospace" font-size="12">boolean</text>
+<path d="M1487 1135h604" stroke="#263748" stroke-width=".7"/>
+<rect x="1476" y="1135" width="626" height="30" fill="#192534" opacity=".55"/>
+<text x="1492" y="1154" fill="#e5edf6" font-family="Consolas,monospace" font-size="14">topic</text>
+<text x="2085" y="1154" text-anchor="end" fill="#9aadc0" font-family="Consolas,monospace" font-size="12">text</text>
+<path d="M1487 1165h604" stroke="#263748" stroke-width=".7"/>
+<text x="1492" y="1184" fill="#e5edf6" font-family="Consolas,monospace" font-size="14">difficulty</text>
+<text x="2085" y="1184" text-anchor="end" fill="#9aadc0" font-family="Consolas,monospace" font-size="12">text</text>
+<path d="M1487 1195h604" stroke="#263748" stroke-width=".7"/>
+<rect x="1476" y="1195" width="626" height="30" fill="#192534" opacity=".55"/>
+<text x="1492" y="1214" fill="#e5edf6" font-family="Consolas,monospace" font-size="14">difficulty_components</text>
+<text x="2085" y="1214" text-anchor="end" fill="#9aadc0" font-family="Consolas,monospace" font-size="12">jsonb</text>
+<path d="M1487 1225h604" stroke="#263748" stroke-width=".7"/>
+<text x="1492" y="1244" fill="#e5edf6" font-family="Consolas,monospace" font-size="14">gold_answer</text>
+<text x="2085" y="1244" text-anchor="end" fill="#9aadc0" font-family="Consolas,monospace" font-size="12">jsonb</text>
+<path d="M1487 1255h604" stroke="#263748" stroke-width=".7"/>
+<rect x="1476" y="1255" width="626" height="30" fill="#192534" opacity=".55"/>
+<text x="1492" y="1274" fill="#e5edf6" font-family="Consolas,monospace" font-size="14">nl_gold_answer</text>
+<text x="2085" y="1274" text-anchor="end" fill="#9aadc0" font-family="Consolas,monospace" font-size="12">text</text>
+<path d="M1487 1285h604" stroke="#263748" stroke-width=".7"/>
+<text x="1492" y="1304" fill="#e5edf6" font-family="Consolas,monospace" font-size="14">flags</text>
+<text x="2085" y="1304" text-anchor="end" fill="#9aadc0" font-family="Consolas,monospace" font-size="12">text_array</text>
+<path d="M1487 1315h604" stroke="#263748" stroke-width=".7"/>
+<rect x="1476" y="1315" width="626" height="30" fill="#192534" opacity=".55"/>
+<text x="1492" y="1334" fill="#e5edf6" font-family="Consolas,monospace" font-size="14">notes</text>
+<text x="2085" y="1334" text-anchor="end" fill="#9aadc0" font-family="Consolas,monospace" font-size="12">text</text>
+<path d="M1487 1345h604" stroke="#263748" stroke-width=".7"/>
+<text x="1492" y="1364" fill="#e5edf6" font-family="Consolas,monospace" font-size="14">unanswerable_category</text>
+<text x="2085" y="1364" text-anchor="end" fill="#9aadc0" font-family="Consolas,monospace" font-size="12">text</text>
+<path d="M1487 1375h604" stroke="#263748" stroke-width=".7"/>
+<rect x="1476" y="1375" width="626" height="30" fill="#192534" opacity=".55"/>
+<text x="1492" y="1394" fill="#e5edf6" font-family="Consolas,monospace" font-size="14">expected_behavior</text>
+<text x="2085" y="1394" text-anchor="end" fill="#9aadc0" font-family="Consolas,monospace" font-size="12">text</text>
+<path d="M1487 1405h604" stroke="#263748" stroke-width=".7"/>
+<text x="1492" y="1424" fill="#e5edf6" font-family="Consolas,monospace" font-size="14">expected_response</text>
+<text x="2085" y="1424" text-anchor="end" fill="#9aadc0" font-family="Consolas,monospace" font-size="12">text</text>
+<path d="M1487 1435h604" stroke="#263748" stroke-width=".7"/>
+<rect x="1476" y="1435" width="626" height="30" fill="#192534" opacity=".55"/>
+<text x="1492" y="1454" fill="#e5edf6" font-family="Consolas,monospace" font-size="14">unanswerable_reason</text>
+<text x="2085" y="1454" text-anchor="end" fill="#9aadc0" font-family="Consolas,monospace" font-size="12">text</text>
+<path d="M1487 1465h604" stroke="#263748" stroke-width=".7"/>
+<text x="1492" y="1484" fill="#e5edf6" font-family="Consolas,monospace" font-size="14">trap_answer</text>
+<text x="2085" y="1484" text-anchor="end" fill="#9aadc0" font-family="Consolas,monospace" font-size="12">text</text>
+</g>
+<text x="56" y="1712" fill="#64788d" font-family="Segoe UI,Arial,sans-serif" font-size="12">PK = primary key ? FK = foreign key ? dashed relationship = logical association only</text>
+</svg>

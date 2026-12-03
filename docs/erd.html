@@ -1,0 +1,161 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>MoRoOp Database ERD</title>
+  <style>
+    :root{color-scheme:dark;--bg:#10151d;--panel:#19222e;--line:#293748;--muted:#a8b7c9;--accent:#74d5ba;--logical:#f3cc82}
+    *{box-sizing:border-box}
+    body{margin:0;background:var(--bg);color:#edf3fa;font:15px/1.5 system-ui,"Segoe UI",sans-serif}
+    main{max-width:1380px;margin:0 auto;padding:32px 24px}
+    h1{font-size:25px;margin:0 0 5px}
+    .subtitle{color:var(--muted);margin:0 0 24px}
+    h2{font-size:16px;margin:0 0 14px}
+    section{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:18px;margin-bottom:16px}
+    .relations,.entities{display:grid;grid-template-columns:repeat(auto-fit,minmax(270px,1fr));gap:12px}
+    .relation,.entity{border:1px solid var(--line);border-radius:9px;background:#121a24}
+    .relation{padding:12px;font:13px/1.7 ui-monospace,Consolas,monospace}
+    .relation strong{display:block;color:var(--accent);font:600 12px system-ui,sans-serif}
+    .relation.logical strong{color:var(--logical)}
+    .entity{overflow:hidden}
+    .entity h2{padding:10px 12px;margin:0;border-bottom:1px solid var(--line);color:var(--accent);font:600 14px ui-monospace,Consolas,monospace}
+    table{width:100%;border-collapse:collapse;font:12px/1.4 ui-monospace,Consolas,monospace}
+    td{padding:5px 10px;border-bottom:1px solid #202c39;vertical-align:top}
+    tr:last-child td{border-bottom:0}
+    td:first-child{width:68%}
+    td:last-child{color:var(--muted);text-align:right}
+    .key{display:inline-block;font:700 9px system-ui,sans-serif;color:#0d201b;background:var(--accent);border-radius:4px;padding:1px 4px;margin-right:5px}
+    .key.fk{background:var(--logical)}
+    @media(max-width:600px){main{padding:20px 12px}section{padding:12px}}
+    @media print{ :root{color-scheme:light;--bg:#fff;--panel:#fff;--line:#b8c2ce;--muted:#46515e;--accent:#12664e;--logical:#825500}body{color:#111}.relation,.entity{background:#fff} }
+  </style>
+</head>
+<body>
+<main>
+  <h1>MoRoOp database ERD</h1>
+  <p class="subtitle">Schema: <code>moroop</code> · Based on <code>schema.sql</code></p>
+
+  <section>
+    <h2>Relationships</h2>
+    <div class="relations">
+      <div class="relation"><strong>One job has many operations · enforced foreign key</strong>jobs (<code>shift_id, id</code>)<br>1 ─────&lt; operations (<code>shift_id, job_id</code>)</div>
+      <div class="relation logical"><strong>One operation can have many events · logical association, not FK-enforced</strong>operations (<code>shift_id, id</code>)<br>1 - - - -&lt; dispatch_events (<code>shift_id, operation_id</code>)</div>
+    </div>
+  </section>
+
+  <div class="entities">
+    <article class="entity"><h2>jobs</h2><table>
+      <tr><td><b class="key">PK</b>shift_id</td><td>text</td></tr>
+      <tr><td><b class="key">PK</b>id</td><td>text</td></tr>
+      <tr><td>created_at</td><td>timestamptz</td></tr>
+      <tr><td>payload</td><td>jsonb</td></tr>
+      <tr><td>operations</td><td>jsonb</td></tr>
+      <tr><td>state</td><td>text</td></tr>
+      <tr><td>outcome</td><td>text</td></tr>
+      <tr><td>termination_reason</td><td>text</td></tr>
+      <tr><td>release_date</td><td>timestamptz</td></tr>
+      <tr><td>start_time</td><td>timestamptz</td></tr>
+      <tr><td>due_date</td><td>timestamptz</td></tr>
+      <tr><td>finish_time</td><td>timestamptz</td></tr>
+    </table></article>
+
+    <article class="entity"><h2>operations</h2><table>
+      <tr><td><b class="key">PK</b><b class="key fk">FK</b>shift_id</td><td>text</td></tr>
+      <tr><td><b class="key">PK</b>id</td><td>text</td></tr>
+      <tr><td>created_at</td><td>timestamptz</td></tr>
+      <tr><td>payload</td><td>jsonb</td></tr>
+      <tr><td>priority</td><td>bigint</td></tr>
+      <tr><td><b class="key fk">FK</b>job_id</td><td>text</td></tr>
+      <tr><td>dependencies</td><td>jsonb</td></tr>
+      <tr><td>state</td><td>text</td></tr>
+      <tr><td>outcome</td><td>text</td></tr>
+      <tr><td>termination_reason</td><td>text</td></tr>
+      <tr><td>retry_count</td><td>bigint</td></tr>
+      <tr><td>start_time</td><td>timestamptz</td></tr>
+      <tr><td>finish_time</td><td>timestamptz</td></tr>
+    </table></article>
+
+    <article class="entity"><h2>dispatch_events</h2><table>
+      <tr><td><b class="key">PK</b>shift_id</td><td>text</td></tr>
+      <tr><td><b class="key">PK</b>id</td><td>text</td></tr>
+      <tr><td>created_at</td><td>timestamptz</td></tr>
+      <tr><td>event_type</td><td>text</td></tr>
+      <tr><td>operation_id</td><td>text</td></tr>
+      <tr><td>changes</td><td>jsonb</td></tr>
+      <tr><td>meta_data</td><td>jsonb</td></tr>
+    </table></article>
+
+    <article class="entity"><h2>robot_state_raw</h2><table>
+      <tr><td><b class="key">PK</b>shift_id</td><td>text</td></tr>
+      <tr><td><b class="key">PK</b>id</td><td>bigint</td></tr>
+      <tr><td>created_at</td><td>timestamptz</td></tr>
+      <tr><td>operating_mode</td><td>text</td></tr>
+      <tr><td>state</td><td>text</td></tr>
+      <tr><td>stuck_reason</td><td>text</td></tr>
+      <tr><td>pos_x, pos_y, pos_theta</td><td>double precision each</td></tr>
+      <tr><td>velocity_x, velocity_y, velocity_omega</td><td>double precision each</td></tr>
+      <tr><td>current_position_id</td><td>bigint</td></tr>
+      <tr><td>navigating_to_position_id</td><td>bigint</td></tr>
+      <tr><td>last_navigated_position_id</td><td>bigint</td></tr>
+      <tr><td>next_goal_timestamp</td><td>timestamptz</td></tr>
+      <tr><td>tl_charge_state, tr_charge_state</td><td>bigint each</td></tr>
+      <tr><td>bl_charge_state, br_charge_state</td><td>bigint each</td></tr>
+      <tr><td>is_robot_charging</td><td>boolean</td></tr>
+      <tr><td>tl_charging, tr_charging</td><td>boolean each</td></tr>
+      <tr><td>bl_charging, br_charging</td><td>boolean each</td></tr>
+      <tr><td>robot_uptime</td><td>double precision</td></tr>
+      <tr><td>diagnostics</td><td>jsonb</td></tr>
+    </table></article>
+
+    <article class="entity"><h2>robot_state_cleaned</h2><table>
+      <tr><td><b class="key">PK</b>shift_id</td><td>text</td></tr>
+      <tr><td><b class="key">PK</b>id</td><td>bigint</td></tr>
+      <tr><td>created_at</td><td>timestamptz</td></tr>
+      <tr><td>operating_mode</td><td>text</td></tr>
+      <tr><td>state</td><td>text</td></tr>
+      <tr><td>stuck_reason</td><td>text</td></tr>
+      <tr><td>pos_x, pos_y, pos_theta</td><td>double precision each</td></tr>
+      <tr><td>velocity_x, velocity_y, velocity_omega</td><td>double precision each</td></tr>
+      <tr><td>current_position_id</td><td>bigint</td></tr>
+      <tr><td>navigating_to_position_id</td><td>bigint</td></tr>
+      <tr><td>last_navigated_position_id</td><td>bigint</td></tr>
+      <tr><td>next_goal_timestamp</td><td>timestamptz</td></tr>
+      <tr><td>tl_charge_state, tr_charge_state</td><td>bigint each</td></tr>
+      <tr><td>bl_charge_state, br_charge_state</td><td>bigint each</td></tr>
+      <tr><td>is_robot_charging</td><td>boolean</td></tr>
+      <tr><td>tl_charging, tr_charging</td><td>boolean each</td></tr>
+      <tr><td>bl_charging, br_charging</td><td>boolean each</td></tr>
+      <tr><td>robot_uptime</td><td>double precision</td></tr>
+      <tr><td>diagnostics</td><td>jsonb</td></tr>
+    </table></article>
+
+    <article class="entity"><h2>kits</h2><table>
+      <tr><td><b class="key">PK</b>kit_id</td><td>text</td></tr>
+      <tr><td><b class="key">PK</b>color</td><td>text</td></tr>
+      <tr><td><b class="key">PK</b>size</td><td>text</td></tr>
+      <tr><td>quantity</td><td>bigint</td></tr>
+    </table></article>
+
+    <article class="entity"><h2>qa</h2><table>
+      <tr><td><b class="key">PK</b>id</td><td>text</td></tr>
+      <tr><td>question_variants</td><td>text[]</td></tr>
+      <tr><td>answer_type</td><td>text</td></tr>
+      <tr><td>answerable</td><td>boolean</td></tr>
+      <tr><td>topic</td><td>text</td></tr>
+      <tr><td>difficulty</td><td>text</td></tr>
+      <tr><td>difficulty_components</td><td>jsonb</td></tr>
+      <tr><td>gold_answer</td><td>jsonb</td></tr>
+      <tr><td>nl_gold_answer</td><td>text</td></tr>
+      <tr><td>flags</td><td>text[]</td></tr>
+      <tr><td>notes</td><td>text</td></tr>
+      <tr><td>unanswerable_category</td><td>text</td></tr>
+      <tr><td>expected_behavior</td><td>text</td></tr>
+      <tr><td>expected_response</td><td>text</td></tr>
+      <tr><td>unanswerable_reason</td><td>text</td></tr>
+      <tr><td>trap_answer</td><td>text</td></tr>
+    </table></article>
+  </div>
+</main>
+</body>
+</html>

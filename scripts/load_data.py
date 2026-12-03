@@ -6,7 +6,12 @@ from pathlib import Path
 
 import pyarrow.parquet as pq
 import psycopg2
+from dotenv import load_dotenv
 from psycopg2.extras import Json, execute_values
+
+
+REPO_ROOT = Path(__file__).resolve().parents[1]
+load_dotenv(REPO_ROOT / ".env")
 
 
 JSON_COLUMNS = {
@@ -156,7 +161,7 @@ def main():
             cursor.execute("SELECT to_regclass('moroop.jobs')")
             if cursor.fetchone()[0] is None:
                 raise SystemExit(
-                    "Table moroop.jobs does not exist. Run schema.sql in the "
+                    "Table moroop.jobs does not exist. Run database/schema.sql in the "
                     "moroop_db database first, then refresh pgAdmin."
                 )
 

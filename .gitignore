@@ -1,12 +1,20 @@
-@"
+# Python
 venv/
-.env
+.venv/
 __pycache__/
-*.pyc
+*.py[cod]
+*.egg-info/
 .pytest_cache/
-node_modules/
-dist/
+.coverage
+
+# Local secrets and generated data
+.env
+var/
 data/moroop/data/
 data/moroop/.DS_Store
-"@ | Out-File -Encoding utf8 .gitignore
-# Dataset files
+
+# React build and dependencies
+frontend/node_modules/
+frontend/dist/
+node_modules/
+.vscode/

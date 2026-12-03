@@ -1,0 +1,5 @@
+# Install the backend package and dataset-loading dependency.
+-e ./backend
+huggingface-hub>=0.26,<2
+pandas>=2.2,<4
+pyarrow>=17.0

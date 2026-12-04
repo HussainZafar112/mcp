@@ -147,12 +147,19 @@ function App() {
       }
     }
     loadHost();
-    refreshLogs();
     refreshHistory();
-    const hostTimer = window.setInterval(() => { loadHost(); refreshHistory(); }, 5000);
-    const logTimer = window.setInterval(refreshLogs, 1000);
-    return () => { active = false; window.clearInterval(hostTimer); window.clearInterval(logTimer); };
-  }, [refreshHistory, refreshLogs]);
+    if (page === 'workbench') refreshLogs();
+    const pollVisibleLogs = () => {
+      if (document.visibilityState === 'visible' && page === 'workbench') refreshLogs();
+    };
+    const logTimer = page === 'workbench' ? window.setInterval(pollVisibleLogs, 3000) : null;
+    document.addEventListener('visibilitychange', pollVisibleLogs);
+    return () => {
+      active = false;
+      if (logTimer !== null) window.clearInterval(logTimer);
+      document.removeEventListener('visibilitychange', pollVisibleLogs);
+    };
+  }, [page, refreshHistory, refreshLogs]);
 
   useEffect(() => {
     if (selectedTool) setArgumentsText(pretty(initialArguments(selectedTool)));
@@ -228,8 +235,8 @@ function App() {
   const usesClaudeCode = aiStatus.provider === 'claude_code';
   const assistantUnavailableLabel = usesClaudeCode ? 'Claude Code relay not configured' : 'AI key not configured';
   const assistantHelp = aiStatus.configured
-    ? (usesClaudeCode ? 'Questions go to Claude Code on your Mac; tool requests still use this MCP server.' : 'The assistant can call read-only tools. Data changes require a manual, confirmed action.')
-    : (usesClaudeCode ? 'Start the Mac Claude Code relay and set its URL and shared token in the host .env file.' : aiStatus.provider === 'groq' ? 'Add GROQ_API_KEY to the ignored root .env file, then restart FastAPI.' : aiStatus.provider === 'openai' ? 'Add OPENAI_API_KEY to the ignored root .env file, then restart FastAPI.' : 'Add OPENROUTER_API_KEY to the ignored root .env file, then restart FastAPI.');
+    ? 'AI can search operational records but cannot change them. Use Manual tool call to open or update an investigation.'
+    : 'Configure the selected model provider key in the host environment (Render Environment Variables when deployed), then restart or redeploy the service.';
 
   const insertInvestigationExample = () => {
     setArgumentsText(pretty({
@@ -272,7 +279,7 @@ function App() {
                   <form onSubmit={submit}>
                     {mode === 'ai' ? <><label htmlFor="question">Your question</label><textarea id="question" value={question} onChange={(event) => setQuestion(event.target.value)} rows="3" maxLength={2000} aria-describedby="question-help" placeholder="Example: Which jobs failed on the evening shift on 27 July 2026?" required/><div id="question-help" className="inline-help">{assistantHelp} · {question.length}/2000 characters</div></> : <div className="manual-fields"><div className="manual-select"><label htmlFor="tool">MCP tool</label><select id="tool" value={selectedName} onChange={(event) => setSelectedName(event.target.value)}>{tools.map((tool) => <option key={tool.name} value={tool.name}>{tool.name}</option>)}</select><div className="selected-tool-name"><span>Selected tool</span><strong>{selectedTool?.name || 'Choose a tool'}</strong></div><p>{selectedTool?.description}</p><p className="manual-schema-note">Required fields: {(toolSchema(selectedTool).required ?? []).join(', ') || 'none'}</p></div><div className="manual-arguments"><div className="manual-json-heading"><label htmlFor="arguments">Arguments <span>JSON object</span></label>{selectedName === 'open_investigation' && <button type="button" className="text-button" onClick={insertInvestigationExample}>Insert failed-job example</button>}</div><textarea id="arguments" className="code-area manual-json" value={argumentsText} onChange={(event) => setArgumentsText(event.target.value)} rows="14" spellCheck="false" placeholder={'{\n  "shift_id": "2026_07_27_evening"\n}'}/><p className="manual-schema-note">Edit the JSON directly. Arguments are checked against the selected tool schema before the MCP call. Write tools show a confirmation before changing data.</p></div></div>}
                     {error && <div className="alert error" role="alert">{error}</div>}
-                    <div className="form-bottom"><span className="safety-hint"><b>✓</b> Writes require explicit confirmation</span><button className="primary-button" type="submit" disabled={busy || (mode === 'ai' && !aiStatus.configured) || (mode === 'manual' && !selectedName)}>{busy ? <><i className="spinner"/> Working</> : mode === 'ai' ? 'Ask assistant' : 'Call MCP tool'}<span>↗</span></button></div>
+                    <div className="form-bottom"><span className="safety-hint"><b>✓</b> {mode === 'ai' ? 'AI uses read-only tools; writes are in Manual tool call' : 'Writes require explicit confirmation'}</span><button className="primary-button" type="submit" disabled={busy || (mode === 'ai' && !aiStatus.configured) || (mode === 'manual' && !selectedName)}>{busy ? <><i className="spinner"/> Working</> : mode === 'ai' ? 'Ask assistant' : 'Call MCP tool'}<span>↗</span></button></div>
                   </form>
                 </section>
 

@@ -166,7 +166,14 @@ class AssistantService:
         if self.client is not None:
             return await self._ask(question, self.client, stream_groq=self._stream_groq)
         if not AI_API_KEY:
-            raise RuntimeError(f"AI is not configured. Add the {AI_PROVIDER.upper()} API key to the root .env file and restart the host.")
+            key_name = {
+                "groq": "GROQ_API_KEY",
+                "openrouter": "OPENROUTER_API_KEY",
+                "openai": "OPENAI_API_KEY",
+            }.get(AI_PROVIDER, f"{AI_PROVIDER.upper()} API key")
+            raise RuntimeError(
+                f"AI provider '{AI_PROVIDER}' is not configured. Set {key_name} in the web host environment (Render: your web service → Environment), then redeploy."
+            )
         from openai import AsyncOpenAI
 
         async with AsyncOpenAI(api_key=AI_API_KEY, base_url=AI_BASE_URL) as client:

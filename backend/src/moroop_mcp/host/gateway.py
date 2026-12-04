@@ -1,8 +1,26 @@
 from __future__ import annotations
 
+from contextvars import ContextVar
 from typing import Any
 
 from mcp import Client
+from mcp.types import ElicitResult
+
+
+_host_approval: ContextVar[dict[str, str] | None] = ContextVar("mcp_host_approval", default=None)
+
+
+async def _host_elicitation(context: Any, params: Any) -> ElicitResult:
+    """Translate an explicit React confirmation into the SDK's elicitation reply.
+
+    Other MCP clients handle elicitation themselves. The web host only accepts a
+    grant containing the exact approval details supplied for the active call.
+    """
+    grant = _host_approval.get()
+    message = params.message
+    if grant and grant.get("details") and grant["details"] in message:
+        return ElicitResult(action="accept", content={"approved": True})
+    return ElicitResult(action="decline")
 
 
 def to_json(value: Any) -> Any:
@@ -27,6 +45,16 @@ class MCPGateway:
         self._tool_cache = [to_json(tool) for tool in result.tools]
         return self._tool_cache
 
-    async def call_tool(self, name: str, arguments: dict[str, Any]) -> dict[str, Any]:
-        result = await self.client.call_tool(name, arguments)
-        return to_json(result)
+    async def call_tool(
+        self, name: str, arguments: dict[str, Any], *, approval_grant: dict[str, str] | None = None,
+    ) -> dict[str, Any]:
+        token = _host_approval.set(approval_grant)
+        try:
+            result = await self.client.call_tool(name, arguments)
+            return to_json(result)
+        finally:
+            _host_approval.reset(token)
+
+
+def create_mcp_client(url: str) -> Client:
+    return Client(url, elicitation_callback=_host_elicitation)

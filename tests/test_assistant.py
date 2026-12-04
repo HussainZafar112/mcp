@@ -1,0 +1,289 @@
+import asyncio
+import unittest
+from unittest.mock import patch
+from types import SimpleNamespace
+
+from moroop_mcp.services.assistant import (
+    openai_tool_definitions, AssistantService, MAX_TOOL_ROUNDS, SYSTEM_INSTRUCTIONS,
+    groq_relevant_tools, _model_tool_result,
+)
+
+
+class AssistantTests(unittest.TestCase):
+    def test_groq_limits_tool_schemas_to_question_domain(self):
+        names = [
+            "search_jobs", "search_operations", "get_job_evidence",
+            "search_dispatch_events", "search_robot_states", "list_shifts",
+            "search_kits", "search_investigations",
+        ]
+        tools = [{"name": name, "annotations": {"readOnlyHint": True}} for name in names]
+
+        selected = groq_relevant_tools(
+            "On 27 July, where exactly did the failed job fail?", tools,
+        )
+
+        self.assertEqual(
+            [tool["name"] for tool in selected],
+            ["search_jobs", "search_operations", "get_job_evidence", "search_dispatch_events", "list_shifts"],
+        )
+
+    def test_model_receives_structured_result_without_duplicate_text(self):
+        result = {
+            "structuredContent": {"total": 1},
+            "content": [{"type": "text", "text": "duplicate text rendering"}],
+            "isError": False,
+        }
+        self.assertEqual(_model_tool_result(result), {"structuredContent": {"total": 1}})
+
+    def test_job_outcome_is_constrained_to_database_values(self):
+        from typing import get_type_hints, get_args, get_origin, Literal
+        from moroop_mcp.mcp_server.tools import search_jobs
+
+        annotation = get_type_hints(search_jobs, include_extras=True)["outcome"]
+        outcome_union = get_args(annotation)[0]
+        literal = next(arg for arg in get_args(outcome_union) if get_origin(arg) is Literal)
+        self.assertEqual(get_args(literal), ("SUCCESS", "FAILURE"))
+
+    def test_robot_obstacle_query_uses_dataset_semantics(self):
+        from moroop_mcp.mcp_server.tools import search_robot_states
+
+        self.assertIn("stuck_reason='ObstacleInTheWay'", search_robot_states.__doc__)
+        self.assertIn("cannot identify a robot", search_robot_states.__doc__)
+        self.assertIn("sample IDs but no robot_id", SYSTEM_INSTRUCTIONS)
+
+    def test_every_mcp_tool_has_domain_guidance_and_parameter_descriptions(self):
+        from typing import Annotated, get_origin, get_type_hints
+        from moroop_mcp.mcp_server import tools as mcp_tools
+
+        functions = [
+            mcp_tools.search_jobs, mcp_tools.search_operations, mcp_tools.get_job_evidence,
+            mcp_tools.search_dispatch_events, mcp_tools.search_robot_states,
+            mcp_tools.list_shifts, mcp_tools.get_shift_summary, mcp_tools.search_kits, mcp_tools.get_kit_job_references,
+            mcp_tools.compare_shifts, mcp_tools.open_investigation, mcp_tools.update_investigation,
+            mcp_tools.search_investigations,
+        ]
+        for function in functions:
+            with self.subTest(tool=function.__name__):
+                self.assertGreaterEqual(len(function.__doc__ or ""), 180)
+                hints = get_type_hints(function, include_extras=True)
+                for name in function.__annotations__:
+                    if name == "return":
+                        continue
+                    if name == "ctx":
+                        continue
+                    self.assertIs(get_origin(hints[name]), Annotated, f"{function.__name__}.{name} needs a parameter description")
+
+    def test_mcp_registration_exposes_robot_guidance_in_wire_schema(self):
+        from moroop_mcp.mcp_server.server import mcp
+
+        tools = asyncio.run(mcp.list_tools())
+        robot_tool = next(tool for tool in tools if tool.name == "search_robot_states")
+        schema = robot_tool.input_schema
+        self.assertIn("ObstacleInTheWay", robot_tool.description)
+        self.assertIn("no robot_id", robot_tool.description)
+        self.assertIn("case-sensitive", schema["properties"]["stuck_reason"]["description"])
+
+    def test_mcp_tools_advertise_titles_annotations_and_typed_outputs(self):
+        from moroop_mcp.mcp_server.server import mcp
+
+        tools = asyncio.run(mcp.list_tools())
+        self.assertEqual(len(tools), 13)
+        for tool in tools:
+            with self.subTest(tool=tool.name):
+                self.assertTrue(tool.title)
+                self.assertIsNotNone(tool.annotations)
+                self.assertEqual(tool.output_schema.get("type"), "object")
+                self.assertNotEqual(tool.output_schema.get("additionalProperties"), True)
+        write_tool = next(tool for tool in tools if tool.name == "open_investigation")
+        self.assertFalse(write_tool.annotations.read_only_hint)
+        self.assertIn("evidence", write_tool.input_schema["properties"])
+        self.assertEqual(write_tool.input_schema["required"], ["title", "summary", "priority", "evidence"])
+        self.assertNotIn("approval", write_tool.input_schema["properties"])
+        self.assertNotIn("created_by", write_tool.input_schema["properties"])
+        self.assertTrue(write_tool.meta["anthropic/requiresUserInteraction"])
+        update_tool = next(tool for tool in tools if tool.name == "update_investigation")
+        self.assertFalse(update_tool.annotations.read_only_hint)
+        self.assertTrue(update_tool.meta["anthropic/requiresUserInteraction"])
+        self.assertIn("expected_status", update_tool.input_schema["properties"])
+        self.assertNotIn("approval", update_tool.input_schema["properties"])
+        self.assertTrue(next(tool for tool in tools if tool.name == "search_investigations").annotations.read_only_hint)
+
+    def test_web_mcp_client_approval_is_scoped_to_exact_target_and_note(self):
+        from types import SimpleNamespace
+        from moroop_mcp.host import gateway
+
+        async def run():
+            message = 'Approval details: {"actor":"northgate-mcp","note":"reviewed note","target":"job-1"}'
+            token = gateway._host_approval.set({
+                "details": '{"actor":"northgate-mcp","note":"reviewed note","target":"job-1"}',
+            })
+            try:
+                accepted = await gateway._host_elicitation(None, SimpleNamespace(message=message))
+                rejected = await gateway._host_elicitation(
+                    None, SimpleNamespace(message=message.replace("job-1", "job-2")),
+                )
+                return accepted, rejected
+            finally:
+                gateway._host_approval.reset(token)
+
+        accepted, rejected = asyncio.run(run())
+        self.assertEqual(accepted.action, "accept")
+        self.assertEqual(accepted.content, {"approved": True})
+        self.assertEqual(rejected.action, "decline")
+
+    def test_claude_code_provider_uses_authenticated_mac_relay(self):
+        class FakeGateway:
+            async def list_tools(self):
+                return []
+
+        class FakeResponse:
+            def raise_for_status(self):
+                return None
+
+            def json(self):
+                return {"answer": "Three obstacle reports were recorded.", "model": "Claude Code via Claude Max"}
+
+        class FakeHttpClient:
+            calls = []
+
+            def __init__(self, **kwargs):
+                self.timeout = kwargs["timeout"]
+
+            async def __aenter__(self):
+                return self
+
+            async def __aexit__(self, *_args):
+                return None
+
+            async def post(self, url, *, headers, json):
+                self.calls.append((url, headers, json))
+                return FakeResponse()
+
+        fake_http = FakeHttpClient
+        with (
+            patch("moroop_mcp.services.assistant.AI_PROVIDER", "claude_code"),
+            patch("moroop_mcp.services.assistant.CLAUDE_CODE_BRIDGE_URL", "http://100.64.0.2:8765"),
+            patch("moroop_mcp.services.assistant.CLAUDE_CODE_BRIDGE_TOKEN", "test-token"),
+            patch("httpx.AsyncClient", fake_http),
+        ):
+            result = asyncio.run(AssistantService(FakeGateway()).ask("Find obstacle reports"))
+
+        self.assertEqual(result["answer"], "Three obstacle reports were recorded.")
+        self.assertEqual(result["model"], "Claude Code via Claude Max")
+        self.assertEqual(result["tool_calls"], [])
+        self.assertEqual(fake_http.calls[-1], (
+            "http://100.64.0.2:8765/ask", {"Authorization": "Bearer test-token"},
+            {"question": "Find obstacle reports"},
+        ))
+
+    def test_model_sees_only_tools_marked_read_only(self):
+        tools = [
+            {"name": "search_jobs", "description": "Search jobs", "inputSchema": {"type": "object"},
+             "annotations": {"readOnlyHint": True}},
+            {"name": "open_investigation", "description": "Open investigation", "inputSchema": {"type": "object"},
+             "annotations": {"readOnlyHint": False}},
+        ]
+        definitions = openai_tool_definitions(tools)
+        self.assertEqual([item["function"]["name"] for item in definitions], ["search_jobs"])
+
+    def test_model_tool_loop_calls_mcp_and_returns_evidence(self):
+        class FakeGateway:
+            called = []
+
+            async def list_tools(self):
+                return [{
+                    "name": "search_jobs", "description": "Search jobs",
+                    "inputSchema": {"type": "object", "properties": {}},
+                    "annotations": {"readOnlyHint": True},
+                }]
+
+            async def call_tool(self, name, arguments):
+                self.called.append((name, arguments))
+                return {"items": [{"id": "J-1"}]}
+
+        class FakeCompletions:
+            def __init__(self, messages):
+                self.items = iter(messages)
+                self.requests = []
+
+            async def create(self, **kwargs):
+                self.requests.append(kwargs)
+                return SimpleNamespace(choices=[SimpleNamespace(message=next(self.items))])
+
+        async def run():
+            gateway = FakeGateway()
+            call = SimpleNamespace(id="call_1", function=SimpleNamespace(
+                name="search_jobs", arguments='{"shift_id":"s1"}',
+            ))
+            reasoning_details = [{"type": "reasoning.test", "data": "preserve-me"}]
+            completions = FakeCompletions([
+                SimpleNamespace(content="Searching.", tool_calls=[call], reasoning_details=reasoning_details),
+                SimpleNamespace(content="Job J-1 is present in shift s1.", tool_calls=[], reasoning_details=None),
+            ])
+            client = SimpleNamespace(chat=SimpleNamespace(completions=completions))
+            with patch("moroop_mcp.services.assistant.AI_PROVIDER", "openrouter"):
+                result = await AssistantService(gateway, client=client).ask("Find job J-1")
+            return gateway, completions, result, reasoning_details
+
+        from moroop_mcp.services.assistant import AssistantService
+
+        gateway, completions, result, reasoning_details = asyncio.run(run())
+        self.assertEqual(gateway.called, [("search_jobs", {"shift_id": "s1"})])
+        self.assertEqual(result["answer"], "Job J-1 is present in shift s1.")
+        self.assertEqual(result["tool_calls"][0]["result"], {"items": [{"id": "J-1"}]})
+        second_messages = completions.requests[1]["messages"]
+        self.assertEqual(second_messages[-1]["role"], "tool")
+        self.assertEqual(second_messages[-1]["tool_call_id"], "call_1")
+        self.assertEqual(second_messages[-2]["reasoning_details"], reasoning_details)
+        self.assertIn("reasoning", completions.requests[0]["extra_body"])
+
+    def test_tool_round_limit_forces_final_answer_from_collected_evidence(self):
+        class FakeGateway:
+            def __init__(self):
+                self.calls = []
+
+            async def list_tools(self):
+                return [{"name": "search_jobs", "description": "Search jobs",
+                         "inputSchema": {"type": "object", "properties": {}},
+                         "annotations": {"readOnlyHint": True}}]
+
+            async def call_tool(self, name, arguments):
+                self.calls.append((name, arguments))
+                return {"items": [{"id": f"J-{len(self.calls)}"}]}
+
+        class FakeCompletions:
+            def __init__(self):
+                self.count = 0
+                self.requests = []
+
+            async def create(self, **kwargs):
+                self.count += 1
+                self.requests.append(kwargs)
+                if kwargs["tool_choice"] == "none":
+                    message = SimpleNamespace(content="The retrieved robot records show the requested results.",
+                                              tool_calls=[], reasoning_details=None)
+                    return SimpleNamespace(choices=[SimpleNamespace(message=message)])
+                call = SimpleNamespace(id=f"call_{self.count}", function=SimpleNamespace(
+                    name="search_jobs", arguments="{}"))
+                return SimpleNamespace(choices=[SimpleNamespace(message=SimpleNamespace(
+                    content=None, tool_calls=[call], reasoning_details=None))])
+
+        async def run():
+            gateway = FakeGateway()
+            completions = FakeCompletions()
+            client = SimpleNamespace(chat=SimpleNamespace(completions=completions))
+            result = await AssistantService(gateway, client=client).ask("Which jobs failed?")
+            return gateway, completions, result
+
+        gateway, completions, result = asyncio.run(run())
+        self.assertNotIn("incomplete", result)
+        self.assertEqual(result["answer"], "The retrieved robot records show the requested results.")
+        self.assertEqual(len(result["tool_calls"]), MAX_TOOL_ROUNDS)
+        self.assertEqual(len(gateway.calls), MAX_TOOL_ROUNDS)
+        self.assertEqual(completions.count, MAX_TOOL_ROUNDS + 1)
+        self.assertEqual(completions.requests[-1]["tool_choice"], "none")
+        self.assertIn('"id": "J-6"', completions.requests[-1]["messages"][-1]["content"])
+
+
+if __name__ == "__main__":
+    unittest.main()

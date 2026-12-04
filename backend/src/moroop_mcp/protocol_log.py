@@ -43,6 +43,30 @@ def recent_protocol_messages(limit: int = 200) -> list[dict[str, Any]]:
     return result
 
 
+def mcp_tool_calls_since(since: str, limit: int = 1000) -> list[dict[str, Any]]:
+    """Pair MCP tools/call request and response messages logged after a timestamp."""
+    calls: list[dict[str, Any]] = []
+    pending: dict[str, list[int]] = {}
+    for event in recent_protocol_messages(limit):
+        if str(event.get("time", "")) < since:
+            continue
+        message = event.get("message") or {}
+        direction = event.get("direction")
+        request_id = str(message.get("id")) if message.get("id") is not None else None
+        if direction == "host → MCP server" and message.get("method") == "tools/call":
+            params = message.get("params") or {}
+            pending.setdefault(request_id or "", []).append(len(calls))
+            calls.append({
+                "name": params.get("name", "unknown"),
+                "arguments": params.get("arguments") or {},
+                "result": None,
+            })
+        elif direction == "MCP server → host" and request_id in pending and pending[request_id]:
+            index = pending[request_id].pop(0)
+            calls[index]["result"] = message.get("result") or message.get("error")
+    return calls
+
+
 class ProtocolWireLog:
     """ASGI wrapper that records decoded JSON-RPC request and response bodies."""
 

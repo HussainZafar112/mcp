@@ -14,12 +14,15 @@ class PostgresDatabase:
         self._pool = ThreadedConnectionPool(min_connections, max_connections, dsn)
 
     @contextmanager
-    def connection(self) -> Iterator[Any]:
+    def connection(self, *, readonly: bool = True) -> Iterator[Any]:
         conn = self._pool.getconn()
         try:
-            conn.set_session(readonly=True, autocommit=False)
+            conn.set_session(readonly=readonly, autocommit=False)
             yield conn
-            conn.rollback()
+            if readonly:
+                conn.rollback()
+            else:
+                conn.commit()
         except Exception:
             conn.rollback()
             raise
@@ -41,6 +44,16 @@ class PostgresDatabase:
                 cursor.execute(statement, params)
                 row = cursor.fetchone()
                 return dict(row) if row else None
+
+    def execute_write(self, statement: str, params: tuple[Any, ...] = ()) -> dict[str, Any]:
+        """Execute a single explicit write and commit only after it succeeds."""
+        with self.connection(readonly=False) as conn:
+            with conn.cursor(cursor_factory=RealDictCursor) as cursor:
+                cursor.execute(statement, params)
+                row = cursor.fetchone()
+                if row is None:
+                    raise RuntimeError("Write query did not return its inserted record")
+                return dict(row)
 
     def close(self) -> None:
         self._pool.closeall()

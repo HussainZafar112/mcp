@@ -1,0 +1,226 @@
+[
+  {
+    "question": "How many jobs were recorded in the evening shift on 27 July 2026?",
+    "tool_name": "get_shift_summary",
+    "arguments": {"shift_id": "2026_07_27_evening"},
+    "path": ["record_counts", "jobs"],
+    "expected": 154
+  },
+  {
+    "question": "How many operations were recorded in that shift?",
+    "tool_name": "get_shift_summary",
+    "arguments": {"shift_id": "2026_07_27_evening"},
+    "path": ["record_counts", "operations"],
+    "expected": 535
+  },
+  {
+    "question": "How many dispatch events were recorded in that shift?",
+    "tool_name": "get_shift_summary",
+    "arguments": {"shift_id": "2026_07_27_evening"},
+    "path": ["record_counts", "dispatch_events"],
+    "expected": 2145
+  },
+  {
+    "question": "How many cleaned telemetry records were recorded in that shift?",
+    "tool_name": "get_shift_summary",
+    "arguments": {"shift_id": "2026_07_27_evening"},
+    "path": ["record_counts", "robot_state_cleaned"],
+    "expected": 15038
+  },
+  {
+    "question": "How many jobs failed in that shift?",
+    "tool_name": "search_jobs",
+    "arguments": {"shift_id": "2026_07_27_evening", "outcome": "FAILURE", "limit": 1},
+    "path": ["page", "total"],
+    "expected": 1
+  },
+  {
+    "question": "How many jobs succeeded in that shift?",
+    "tool_name": "search_jobs",
+    "arguments": {"shift_id": "2026_07_27_evening", "outcome": "SUCCESS", "limit": 1},
+    "path": ["page", "total"],
+    "expected": 153
+  },
+  {
+    "question": "How many operations failed in that shift?",
+    "tool_name": "search_operations",
+    "arguments": {"shift_id": "2026_07_27_evening", "outcome": "FAILURE", "limit": 1},
+    "path": ["page", "total"],
+    "expected": 1
+  },
+  {
+    "question": "How many operation starts were denied in that shift?",
+    "tool_name": "search_dispatch_events",
+    "arguments": {"shift_id": "2026_07_27_evening", "event_type": "operation_start_denied", "limit": 1},
+    "path": ["page", "total"],
+    "expected": 2
+  },
+  {
+    "question": "How many obstacle-related telemetry records are in the evening shift on 29 July 2026?",
+    "tool_name": "search_robot_states",
+    "arguments": {"shift_id": "2026_07_29_evening", "stuck_reason": "ObstacleInTheWay", "limit": 1},
+    "path": ["page", "total"],
+    "expected": 17
+  },
+  {
+    "question": "Compare the job count in the evening shifts on 27 and 28 July 2026.",
+    "tool_name": "compare_shifts",
+    "arguments": {"shift_ids": ["2026_07_27_evening", "2026_07_28_evening"]},
+    "assertions": [
+      {"path": ["shifts", 0, "record_counts", "jobs"], "expected": 154},
+      {"path": ["shifts", 1, "record_counts", "jobs"], "expected": 155}
+    ]
+  },
+  {
+    "qa_id": "Q1",
+    "qa_gold": false,
+    "question": "Did job 071242f6-82cc-4ff1-ae6e-a9633779bf37 finish successfully?",
+    "tool_name": "search_jobs",
+    "arguments": {"shift_id": "2026_07_31_morning", "job_id": "071242f6-82cc-4ff1-ae6e-a9633779bf37", "limit": 1},
+    "path": ["items", 0, "outcome"],
+    "comparison": "not_equals",
+    "expected": "SUCCESS"
+  },
+  {
+    "qa_id": "Q2",
+    "qa_gold": true,
+    "question": "Did any operation fail during the evening shift of 27 July 2026?",
+    "tool_name": "search_operations",
+    "arguments": {"shift_id": "2026_07_27_evening", "outcome": "FAILURE", "limit": 1},
+    "path": ["page", "total"],
+    "comparison": "gt",
+    "expected": 0
+  },
+  {
+    "qa_id": "Q5",
+    "qa_gold": true,
+    "question": "Was the robot ever blocked by an obstacle during the evening shift of 29 July 2026?",
+    "tool_name": "search_robot_states",
+    "arguments": {"shift_id": "2026_07_29_evening", "stuck_reason": "ObstacleInTheWay", "limit": 1},
+    "path": ["page", "total"],
+    "comparison": "gt",
+    "expected": 0
+  },
+  {
+    "qa_id": "Q8",
+    "qa_gold": true,
+    "question": "Did the top-left (tl) battery sensor drop below 42% at any point during the evening shift of 29 July 2026?",
+    "tool_name": "search_robot_states",
+    "arguments": {"shift_id": "2026_07_29_evening", "battery_sensor": "tl", "charge_below": 42, "limit": 1},
+    "path": ["page", "total"],
+    "comparison": "gt",
+    "expected": 0
+  },
+  {
+    "qa_id": "Q19",
+    "qa_gold": "operation_started",
+    "question": "What type of dispatch event was recorded at 07:14:16.33 UTC on 31 July 2026?",
+    "tool_name": "search_dispatch_events",
+    "arguments": {"from_time": "2026-07-31T07:14:16.33Z", "to_time": "2026-07-31T07:14:16.33Z", "limit": 1},
+    "path": ["items", 0, "event_type"],
+    "expected": "operation_started"
+  },
+  {
+    "qa_id": "Q37",
+    "qa_gold": 0,
+    "question": "How many operations failed in the evening shift of 28 July 2026?",
+    "tool_name": "search_operations",
+    "arguments": {"shift_id": "2026_07_28_evening", "outcome": "FAILURE", "limit": 1},
+    "path": ["page", "total"],
+    "expected": 0
+  },
+  {
+    "qa_id": "Q38",
+    "qa_gold": 76,
+    "question": "What was the bottom-right battery charge level in the robot observation recorded at 11:12:14.53 UTC on 27 July 2026?",
+    "tool_name": "search_robot_states",
+    "arguments": {"shift_id": "2026_07_27_morning", "from_time": "2026-07-27T11:12:14.53Z", "to_time": "2026-07-27T11:12:14.53Z", "limit": 1},
+    "path": ["items", 0, "br_charge_state"],
+    "expected": 76
+  },
+  {
+    "qa_id": "Q46",
+    "qa_gold": 39,
+    "question": "How many times did the dispatcher refuse to start an operation by 23:00 UTC on 31 July 2026?",
+    "tool_name": "search_dispatch_events",
+    "arguments": {"event_type": "operation_start_denied", "to_time": "2026-07-31T23:00:00Z", "limit": 1},
+    "path": ["page", "total"],
+    "expected": 39
+  },
+  {
+    "qa_id": "Q56",
+    "qa_gold": "2026-07-30T00:05:20.29Z",
+    "question": "When did the robot last report an obstacle in the way during the evening shift of 29 July 2026?",
+    "tool_name": "search_robot_states",
+    "arguments": {"shift_id": "2026_07_29_evening", "stuck_reason": "ObstacleInTheWay", "limit": 100},
+    "path": ["items", -1, "created_at"],
+    "comparison": "datetime",
+    "expected": "2026-07-30T00:05:20.29Z"
+  },
+  {
+    "qa_id": "Q59",
+    "qa_gold": "2026-07-28T22:29:37.47Z",
+    "question": "When did the top-left (tl) battery sensor first drop below 45% during the evening shift of 28 July 2026?",
+    "tool_name": "search_robot_states",
+    "arguments": {"shift_id": "2026_07_28_evening", "battery_sensor": "tl", "charge_below": 45, "limit": 1},
+    "path": ["items", 0, "created_at"],
+    "comparison": "datetime",
+    "expected": "2026-07-28T22:29:37.47Z"
+  },
+  {
+    "qa_id": "Q62",
+    "qa_gold": "2026-07-27T06:29:04.12Z",
+    "question": "When did the dispatcher first refuse to start an operation?",
+    "tool_name": "search_dispatch_events",
+    "arguments": {"event_type": "operation_start_denied", "limit": 1},
+    "path": ["items", 0, "created_at"],
+    "comparison": "datetime",
+    "expected": "2026-07-27T06:29:04.12Z"
+  },
+  {
+    "question": "Which shift IDs actually have records, and what is the earliest observed record time for the first listed shift?",
+    "tool_name": "list_shifts",
+    "arguments": {},
+    "assertions": [
+      {"path": ["shifts", 0, "shift_id"], "expected": "2026_07_27_evening"},
+      {"path": ["shifts", 0, "observed_window", "observed_start_utc"], "expected": "2026-07-27T16:00:02.940000Z"},
+      {"path": ["time_basis"], "expected": "UTC"}
+    ]
+  },
+  {
+    "question": "For the failed K014 job in the evening shift on 27 July, what is the job outcome and how many child operations are returned?",
+    "tool_name": "get_job_evidence",
+    "arguments": {"shift_id": "2026_07_27_evening", "job_id": "1f686cec-b37a-4ce0-b833-bfa9bf558291"},
+    "assertions": [
+      {"path": ["job", "outcome"], "expected": "FAILURE"},
+      {"path": ["operations"], "comparison": "length_equals", "expected": 4},
+      {"path": ["operations", 0, "outcome"], "expected": "SUCCESS"},
+      {"path": ["operations", 1, "outcome"], "expected": "FAILURE"},
+      {"path": ["operations", 1, "termination_reason"], "expected": "TIMEOUT"},
+      {"path": ["events_truncated"], "expected": false}
+    ]
+  },
+  {
+    "question": "How many kitting operations were recorded in the evening shift on 27 July 2026?",
+    "tool_name": "search_operations",
+    "arguments": {"shift_id": "2026_07_27_evening", "goal": "kitting", "limit": 1},
+    "path": ["page", "total"],
+    "expected": 151
+  },
+  {
+    "question": "What is the minimum top-left battery sensor reading recorded in the evening shift on 29 July 2026?",
+    "tool_name": "search_robot_states",
+    "arguments": {"shift_id": "2026_07_29_evening", "sort_by": "tl_charge_state", "sort_order": "asc", "limit": 1},
+    "assertions": [
+      {"path": ["items", 0, "id"], "expected": 92334},
+      {"path": ["items", 0, "tl_charge_state"], "expected": 37}
+    ]
+  },
+  {
+    "question": "How many jobs finished after their due date, considering only jobs that have both timestamps?",
+    "tool_name": "search_jobs",
+    "arguments": {"late": true, "limit": 1},
+    "path": ["page", "total"],
+    "expected": 198
+  }
+]

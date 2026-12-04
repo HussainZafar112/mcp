@@ -3,6 +3,7 @@ from __future__ import annotations
 import asyncio
 import os
 import sys
+import time
 from contextlib import AsyncExitStack, asynccontextmanager
 from pathlib import Path
 from typing import Any, AsyncIterator
@@ -13,17 +14,20 @@ from fastapi.responses import FileResponse
 from pydantic import BaseModel, Field
 from mcp import Client
 
-from moroop_mcp.config import FRONTEND_DIST, MCP_HOST, MCP_PORT, MCP_URL, ROOT_DIR
-from moroop_mcp.host.gateway import MCPGateway
-from moroop_mcp.protocol_log import recent_protocol_messages
+from moroop_mcp.assistant_history import recent_assistant_calls, record_assistant_call
+from moroop_mcp.config import AI_API_KEY, AI_CONFIGURED, AI_MODEL, AI_PROVIDER, INVESTIGATION_ACTOR, CLAUDE_CODE_BRIDGE_TOKEN, FRONTEND_DIST, MCP_HOST, MCP_PORT, MCP_URL, ROOT_DIR
+from moroop_mcp.host.gateway import MCPGateway, create_mcp_client
+from moroop_mcp.protocol_log import mcp_tool_calls_since, recent_protocol_messages
+from moroop_mcp.services.assistant import AssistantService
 
 
 class ToolCallRequest(BaseModel):
     tool_name: str = Field(min_length=1, max_length=128)
     arguments: dict[str, Any] = Field(default_factory=dict)
+    user_approved: bool = False
 
 
-class AskRequest(ToolCallRequest):
+class AskRequest(BaseModel):
     question: str = Field(min_length=1, max_length=2000)
 
 
@@ -35,7 +39,7 @@ async def _connect_to_mcp(process: asyncio.subprocess.Process, log_path: Path) -
             tail = log_path.read_text(encoding="utf-8", errors="replace")[-3000:] if log_path.exists() else ""
             raise RuntimeError(f"MCP server exited before connecting. Server log:\n{tail}")
         stack = AsyncExitStack()
-        client = Client(MCP_URL)
+        client = create_mcp_client(MCP_URL)
         try:
             await stack.enter_async_context(client)
             result = await client.list_tools()
@@ -97,9 +101,24 @@ async def tools() -> dict[str, Any]:
     return {"tools": await gateway.list_tools(), "transport": "Streamable HTTP"}
 
 
+@app.get("/api/ai/status")
+async def ai_status() -> dict[str, Any]:
+    return {"configured": AI_CONFIGURED, "provider": AI_PROVIDER, "model": AI_MODEL}
+
+
+@app.get("/api/investigation-policy")
+async def investigation_policy() -> dict[str, str]:
+    return {"actor": INVESTIGATION_ACTOR, "approval": "explicit host confirmation required"}
+
+
 @app.get("/api/logs")
 async def logs(limit: int = 200) -> dict[str, Any]:
     return {"messages": recent_protocol_messages(limit)}
+
+
+@app.get("/api/history")
+async def assistant_history(limit: int = 100) -> dict[str, Any]:
+    return {"calls": recent_assistant_calls(limit)}
 
 
 @app.post("/api/call")
@@ -108,26 +127,99 @@ async def call_tool(request: ToolCallRequest) -> dict[str, Any]:
     available = {tool["name"] for tool in await gateway.list_tools()}
     if request.tool_name not in available:
         raise HTTPException(status_code=404, detail=f"Unknown MCP tool: {request.tool_name}")
+    if request.tool_name in {"open_investigation", "update_investigation"}:
+        if request.user_approved is not True:
+            raise HTTPException(status_code=400, detail="The web host requires explicit user confirmation before changing an investigation.")
+        import json
+        args = request.arguments
+        if request.tool_name == "open_investigation":
+            details = {"title": str(args.get("title", "")).strip(), "summary": str(args.get("summary", "")).strip(),
+                       "priority": args.get("priority"),
+                       "evidence": [{"shift_id": str(x.get("shift_id", "")).strip(), "entity_type": x.get("entity_type"), "entity_id": str(x.get("entity_id", "")).strip()} for x in args.get("evidence", [])],
+                       "actor": INVESTIGATION_ACTOR}
+        else:
+            details = {"investigation_id": args.get("investigation_id"), "expected_title": args.get("expected_title"),
+                       "current_status": args.get("expected_status"), "requested_status": args.get("status"),
+                       "reason": str(args.get("note", "")).strip(), "actor": INVESTIGATION_ACTOR}
+        grant = {"details": json.dumps(details, sort_keys=True, separators=(",", ":"))}
+    else:
+        grant = None
     try:
         return {"tool": request.tool_name, "arguments": request.arguments,
-                "result": await gateway.call_tool(request.tool_name, request.arguments)}
+                "result": await gateway.call_tool(request.tool_name, request.arguments, approval_grant=grant)}
     except Exception as exc:
         raise HTTPException(status_code=502, detail=str(exc)) from exc
+
+
+def _safe_error(exc: Exception) -> str:
+    message = str(exc)
+    for secret in (AI_API_KEY, CLAUDE_CODE_BRIDGE_TOKEN):
+        if secret:
+            message = message.replace(secret, "[redacted]")
+    return message
 
 
 @app.post("/api/ask")
 async def ask(request: AskRequest) -> dict[str, Any]:
-    """Transparent host path: pass the question and chosen MCP tool to the server."""
+    """Run a bounded model tool loop through the connected MCP client."""
     gateway: MCPGateway = app.state.mcp_gateway
-    available = {tool["name"] for tool in await gateway.list_tools()}
-    if request.tool_name not in available:
-        raise HTTPException(status_code=404, detail=f"Unknown MCP tool: {request.tool_name}")
+    started = time.perf_counter()
+    from datetime import datetime, timezone
+    trace_started_at = datetime.now(timezone.utc).isoformat()
     try:
-        result = await gateway.call_tool(request.tool_name, request.arguments)
-        return {"question": request.question, "tool": request.tool_name,
-                "arguments": request.arguments, "answer": result}
+        result = await AssistantService(gateway).ask(request.question)
+        if AI_PROVIDER == "claude_code":
+            # Claude Code connects to the MCP endpoint directly. Recover its
+            # tool evidence from the server's protocol log for the UI/history.
+            result["tool_calls"] = mcp_tool_calls_since(trace_started_at)
+        record_assistant_call(
+            question=request.question, provider=AI_PROVIDER, model=AI_MODEL,
+            status="partial" if result.get("incomplete") else "success",
+            answer=result.get("answer"), tool_calls=result.get("tool_calls"),
+            duration_ms=round((time.perf_counter() - started) * 1000),
+        )
+        return {"question": request.question, **result}
+    except RuntimeError as exc:
+        message = _safe_error(exc)
+        record_assistant_call(
+            question=request.question, provider=AI_PROVIDER, model=AI_MODEL,
+            status="error", error=message, duration_ms=round((time.perf_counter() - started) * 1000),
+        )
+        status = 503 if AI_PROVIDER == "claude_code" or "not configured" in message.lower() else 502
+        raise HTTPException(status_code=status, detail=message) from exc
     except Exception as exc:
-        raise HTTPException(status_code=502, detail=str(exc)) from exc
+        message = _safe_error(exc)
+        record_assistant_call(
+            question=request.question, provider=AI_PROVIDER, model=AI_MODEL,
+            status="error", error=message, duration_ms=round((time.perf_counter() - started) * 1000),
+        )
+        provider_status = getattr(exc, "status_code", None)
+        if provider_status == 413 and AI_PROVIDER == "groq":
+            raise HTTPException(
+                status_code=413,
+                detail=(
+                    "Groq rejected this model request because it exceeds the current account's per-minute token budget. "
+                    "The host now narrows Groq's tool list and sends only structured MCP results. "
+                    "Try again after the limit resets or reduce the question scope."
+                ),
+            ) from exc
+        if provider_status == 429 and AI_PROVIDER == "groq":
+            raise HTTPException(
+                status_code=429,
+                detail=f"Groq rate limit reached for {AI_MODEL}. Wait for the provider limit to reset, then retry. Provider detail: {message}",
+            ) from exc
+        if provider_status == 429 and AI_PROVIDER == "openrouter":
+            detail = message
+            if "upstream" in detail.lower() or "provider" in detail.lower():
+                detail = (
+                    "OpenRouter's upstream model provider is temporarily rate-limited; this usually is not an API-key issue. "
+                    "Retry later, or set OPENROUTER_MODEL=openrouter/free in .env and restart to let OpenRouter choose a free model. "
+                    f"Provider detail: {message}"
+                )
+            else:
+                detail = f"OpenRouter rate limit reached. Wait for the limit to reset, then retry. Provider detail: {message}"
+            raise HTTPException(status_code=429, detail=detail) from exc
+        raise HTTPException(status_code=502, detail=message) from exc
 
 
 @app.get("/", include_in_schema=False)

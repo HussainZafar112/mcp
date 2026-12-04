@@ -11,7 +11,7 @@ from typing import Any, AsyncIterator
 from fastapi import FastAPI, HTTPException
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import FileResponse
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, Field, field_validator
 from mcp import Client
 
 from moroop_mcp.assistant_history import recent_assistant_calls, record_assistant_call
@@ -29,6 +29,14 @@ class ToolCallRequest(BaseModel):
 
 class AskRequest(BaseModel):
     question: str = Field(min_length=1, max_length=2000)
+
+    @field_validator("question")
+    @classmethod
+    def question_must_not_be_blank(cls, value: str) -> str:
+        question = value.strip()
+        if not question:
+            raise ValueError("Enter a question.")
+        return question
 
 
 async def _connect_to_mcp(process: asyncio.subprocess.Process, log_path: Path) -> tuple[AsyncExitStack, Client, list[Any]]:

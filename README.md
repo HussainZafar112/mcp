@@ -118,7 +118,7 @@ The evaluator reads data and does not create or update investigations.
 
 ## Deployment
 
-This assessment build runs locally and is not deployed. Deployment is optional in the brief; the host currently expects a reachable PostgreSQL database and is configured for local use.
+Deployment is optional. The app has a Docker build for the website and FastAPI host. Add a model provider key only if the live AI question box needs to generate answers.
 
 ## Project layout
 
@@ -126,6 +126,7 @@ This assessment build runs locally and is not deployed. Deployment is optional i
 backend/src/moroop_mcp/  MCP tools, host, services, repositories, database access
 frontend/src/            React workbench and call history
 database/                SQL schema and migrations
+Dockerfile               Builds the React UI and FastAPI/MCP app
 evaluations/              Deterministic cases and expected assertions
 scripts/                  Data setup, evaluator, MCP client verification
 tests/                    Unit and protocol-flow tests

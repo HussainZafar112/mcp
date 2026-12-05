@@ -1,6 +1,6 @@
 # Claude Code MCP client proof
 
-These screenshots document one Claude Code session connected to the local `northgate-moroop` MCP server. They show the client calling the server's search, summary, linked-evidence, and telemetry tools, followed by answers based on those results. The screenshots are chronological; the accompanying [transcript](../docs/proof/mcp-client-transcript.md) records the session in text.
+These screenshots document one Claude Code session connected to the local `northgate-moroop` MCP server. They show the client calling the server's search, summary, linked-evidence, and telemetry tools, followed by answers based on those results. The screenshots are chronological; the accompanying [transcript](mcp-client-transcript.md) records the session in text.
 
 | Screenshot | What it shows |
 |---|---|

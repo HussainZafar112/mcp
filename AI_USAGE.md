@@ -2,7 +2,7 @@
 
 ## Tools used
 
-ChatGPT and GitHub Copilot.
+ChatGPT, OpenAI Codex, GitHub Copilot, and Claude Code.
 
 ## Assisted work
 
@@ -10,6 +10,8 @@ ChatGPT and GitHub Copilot.
 |---|---|
 | MCP server, host, UI, and documentation | Implementation help, explanations, and editing. |
 | Debugging and verification | Investigated issues and ran targeted checks. |
+| Review against the brief (Claude Code) | Gap review; removed an unused relay provider; added bad-request MCP tests and the questions table. |
+| Evaluation (Claude Code) | Proposed the question set, wrote the SQL checks, write-workflow test and Claude Code evaluation script, and drafted the manual review of flagged answers; I approved the plan and the results. Claude Code (claude-sonnet-5-5) was also the client under test. |
 
 ## One thing AI got wrong
 

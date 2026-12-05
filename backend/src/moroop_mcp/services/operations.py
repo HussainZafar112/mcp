@@ -97,7 +97,8 @@ class OperationsService:
         except ValueError as exc:
             raise ToolError(str(exc)) from exc
 
-    def validate_investigation_evidence(self, evidence: list[dict[str, str]]) -> None:
+    def validate_investigation_evidence(self, evidence: list[dict[str, str]], title: str | None = None) -> None:
+        """Checks run before the approval prompt, so a person is never asked to approve a doomed write."""
         if not 1 <= len(evidence) <= 20:
             raise ToolError("Provide between 1 and 20 evidence records")
         keys = [(item["shift_id"], item["entity_type"], item["entity_id"]) for item in evidence]
@@ -105,6 +106,8 @@ class OperationsService:
             raise ToolError("Evidence references must be unique")
         try:
             investigation_repository.validate_evidence(self.db, evidence)
+            if title is not None:
+                investigation_repository.find_active_duplicate(self.db, title, evidence)
         except ValueError as exc:
             raise ToolError(str(exc)) from exc
 

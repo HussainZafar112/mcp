@@ -44,6 +44,13 @@ INVESTIGATION_ACTOR = os.getenv(
     "MOROOP_INVESTIGATION_ACTOR",
     os.getenv("MOROOP_ANNOTATION_ACTOR", "northgate-mcp"),
 ).strip() or "northgate-mcp"
+# Set MOROOP_ALLOW_WRITES=false on a public deployment: the web host then
+# refuses open_investigation/update_investigation, because its approval comes
+# from the browser and the public host has no login.
+ALLOW_WRITES = os.getenv("MOROOP_ALLOW_WRITES", "true").strip().lower() not in {"0", "false", "no", "off"}
+# Whether the host saves history rows and protocol messages in PostgreSQL. The
+# evaluation script turns this off so test calls never mix with real activity.
+RECORD_HOST_ACTIVITY = os.getenv("MOROOP_RECORD_HOST_ACTIVITY", "true").strip().lower() not in {"0", "false", "no", "off"}
 HOST_PORT = int(os.getenv("MOROOP_HOST_PORT", "8000"))
 MCP_URL = os.getenv("MOROOP_MCP_URL", f"http://{MCP_HOST}:{MCP_PORT}/mcp")
 AI_PROVIDER = os.getenv("AI_PROVIDER", "openrouter").strip().lower()
@@ -54,9 +61,6 @@ OPENAI_API_KEY = os.getenv("OPENAI_API_KEY", "")
 OPENAI_MODEL = os.getenv("OPENAI_MODEL", "gpt-4.1-mini")
 GROQ_API_KEY = os.getenv("GROQ_API_KEY", "")
 GROQ_MODEL = os.getenv("GROQ_MODEL", "openai/gpt-oss-120b")
-CLAUDE_CODE_BRIDGE_URL = os.getenv("CLAUDE_CODE_BRIDGE_URL", "").rstrip("/")
-CLAUDE_CODE_BRIDGE_TOKEN = os.getenv("CLAUDE_CODE_BRIDGE_TOKEN", "")
-CLAUDE_CODE_BRIDGE_TIMEOUT = int(os.getenv("CLAUDE_CODE_BRIDGE_TIMEOUT", "240"))
 AI_API_KEY = (
     OPENROUTER_API_KEY if AI_PROVIDER == "openrouter"
     else OPENAI_API_KEY if AI_PROVIDER == "openai"
@@ -67,12 +71,10 @@ AI_MODEL = (
     OPENROUTER_MODEL if AI_PROVIDER == "openrouter"
     else OPENAI_MODEL if AI_PROVIDER == "openai"
     else GROQ_MODEL if AI_PROVIDER == "groq"
-    else "Claude Code via Claude Max" if AI_PROVIDER == "claude_code"
     else ""
 )
 AI_CONFIGURED = (
     bool(AI_API_KEY) if AI_PROVIDER in {"openrouter", "openai", "groq"}
-    else bool(CLAUDE_CODE_BRIDGE_URL and CLAUDE_CODE_BRIDGE_TOKEN) if AI_PROVIDER == "claude_code"
     else False
 )
 AI_BASE_URL = (
@@ -80,6 +82,4 @@ AI_BASE_URL = (
     else "https://api.groq.com/openai/v1" if AI_PROVIDER == "groq"
     else None
 )
-PROTOCOL_LOG_PATH = Path(os.getenv("MOROOP_PROTOCOL_LOG", ROOT_DIR / "var" / "protocol.jsonl"))
 FRONTEND_DIST = ROOT_DIR / "frontend" / "dist"
-ASSISTANT_HISTORY_PATH = Path(os.getenv("MOROOP_ASSISTANT_HISTORY", ROOT_DIR / "var" / "assistant-history.sqlite3"))

@@ -1,13 +1,13 @@
 from __future__ import annotations
 
 import json
+import time
 import asyncio
 import re
 from typing import TYPE_CHECKING, Any
 
 from moroop_mcp.config import (
-    AI_API_KEY, AI_BASE_URL, AI_MODEL, AI_PROVIDER, CLAUDE_CODE_BRIDGE_URL,
-    CLAUDE_CODE_BRIDGE_TOKEN, CLAUDE_CODE_BRIDGE_TIMEOUT, OPENROUTER_REASONING_ENABLED,
+    AI_API_KEY, AI_BASE_URL, AI_MODEL, AI_PROVIDER, OPENROUTER_REASONING_ENABLED,
 )
 
 if TYPE_CHECKING:
@@ -93,7 +93,9 @@ def groq_relevant_tools(question: str, tools: list[dict[str, Any]]) -> list[dict
     if mentions_operation:
         matched = True
         add("search_operations", "get_job_evidence")
-    if re.search(r"\b(dispatch|event|events)\b", text):
+    # Start refusals exist only as dispatch events (operation_start_denied), so
+    # refusal/denial wording must bring that tool in, not just the word "dispatch".
+    if re.search(r"\b(dispatch\w*|events?|refus\w*|deni\w*|deny\w*)\b", text):
         matched = True
         add("search_dispatch_events")
     if re.search(r"\b(robot|robots|telemetry|battery|obstacle|obstruction|stuck)\b", text):
@@ -159,10 +161,11 @@ class AssistantService:
         # An injected client is used by tests and adapters; only the configured
         # production Groq client uses Groq's streamed delta format.
         self._stream_groq = AI_PROVIDER == "groq" and client is None
+        # The tool calls of the latest question, kept even when the question
+        # later fails, so the host can record what was actually called.
+        self.trace: list[dict[str, Any]] = []
 
     async def ask(self, question: str) -> dict[str, Any]:
-        if AI_PROVIDER == "claude_code":
-            return await self._ask_claude_code_bridge(question)
         if self.client is not None:
             return await self._ask(question, self.client, stream_groq=self._stream_groq)
         if not AI_API_KEY:
@@ -179,45 +182,6 @@ class AssistantService:
         async with AsyncOpenAI(api_key=AI_API_KEY, base_url=AI_BASE_URL) as client:
             return await self._ask(question, client, stream_groq=self._stream_groq)
 
-    async def _ask_claude_code_bridge(self, question: str) -> dict[str, Any]:
-        if not CLAUDE_CODE_BRIDGE_URL or not CLAUDE_CODE_BRIDGE_TOKEN:
-            raise RuntimeError(
-                "Claude Code is selected, but CLAUDE_CODE_BRIDGE_URL or CLAUDE_CODE_BRIDGE_TOKEN is missing from the host environment."
-            )
-        import httpx
-
-        try:
-            async with httpx.AsyncClient(timeout=CLAUDE_CODE_BRIDGE_TIMEOUT) as http:
-                response = await http.post(
-                    f"{CLAUDE_CODE_BRIDGE_URL}/ask",
-                    headers={"Authorization": f"Bearer {CLAUDE_CODE_BRIDGE_TOKEN}"},
-                    json={"question": question},
-                )
-                response.raise_for_status()
-        except httpx.TimeoutException as exc:
-            raise RuntimeError("The Claude Code relay timed out. Check the Mac relay and retry.") from exc
-        except httpx.ConnectError as exc:
-            raise RuntimeError("The Claude Code relay is unreachable. Check that the Mac is online and reachable from this host.") from exc
-        except httpx.HTTPStatusError as exc:
-            detail = "Claude Code relay returned an error"
-            try:
-                detail = str(exc.response.json().get("detail") or detail)
-            except (ValueError, AttributeError):
-                pass
-            raise RuntimeError(detail) from exc
-        try:
-            result = response.json()
-        except ValueError as exc:
-            raise RuntimeError("Claude Code relay returned invalid JSON") from exc
-        answer = result.get("answer")
-        if not isinstance(answer, str) or not answer.strip():
-            raise RuntimeError("Claude Code relay completed without a text answer")
-        return {
-            "answer": answer,
-            "model": result.get("model") or self.model,
-            "tool_calls": result.get("tool_calls") if isinstance(result.get("tool_calls"), list) else [],
-        }
-
     async def _ask(self, question: str, client: AsyncOpenAI, *, stream_groq: bool = False) -> dict[str, Any]:
         available_tools = await self.gateway.list_tools()
         if AI_PROVIDER == "groq":
@@ -231,6 +195,7 @@ class AssistantService:
             {"role": "user", "content": question},
         ]
         trace: list[dict[str, Any]] = []
+        self.trace = trace
         calls_made = 0
         for round_index in range(MAX_TOOL_ROUNDS + 1):
             final_turn = round_index >= MAX_TOOL_ROUNDS or calls_made >= MAX_TOOL_CALLS
@@ -328,6 +293,7 @@ class AssistantService:
                     })
                     continue
                 calls_made += 1
+                step_started = time.perf_counter()
                 try:
                     arguments = json.loads(call.function.arguments or "{}")
                     if not isinstance(arguments, dict):
@@ -338,10 +304,12 @@ class AssistantService:
                         raise ValueError("The requested tool is not in the read-only allowlist")
                     result = await self.gateway.call_tool(tool_name, arguments)
                     output = json.dumps(_model_tool_result(result), default=str, ensure_ascii=False)
-                    trace.append({"name": tool_name, "arguments": arguments, "result": result})
+                    trace.append({"name": tool_name, "arguments": arguments, "result": result,
+                                  "duration_ms": round((time.perf_counter() - step_started) * 1000)})
                 except Exception as exc:
                     output = json.dumps({"error": str(exc)}, ensure_ascii=False)
-                    trace.append({"name": call.function.name, "error": str(exc)})
+                    trace.append({"name": call.function.name, "error": str(exc),
+                                  "duration_ms": round((time.perf_counter() - step_started) * 1000)})
                 messages.append({
                     "role": "tool", "tool_call_id": call.id,
                     "name": call.function.name, "content": output,

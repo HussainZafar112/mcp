@@ -1,4 +1,5 @@
 import asyncio
+import json
 import unittest
 from unittest.mock import patch
 from types import SimpleNamespace
@@ -26,6 +27,21 @@ class AssistantTests(unittest.TestCase):
             [tool["name"] for tool in selected],
             ["search_jobs", "search_operations", "get_job_evidence", "search_dispatch_events", "list_shifts"],
         )
+
+    def test_groq_gets_dispatch_events_for_refusal_and_denial_wording(self):
+        # Regression: "dispatcher refuse" and "starts were denied" once matched no
+        # dispatch keyword, so the model never saw the only tool with the answer.
+        tools = [{"name": name, "annotations": {"readOnlyHint": True}}
+                 for name in ("search_operations", "search_dispatch_events", "list_shifts")]
+        for question in (
+            "How many times did the dispatcher refuse to start an operation by 23:00 UTC on 31 July 2026?",
+            "When did the dispatcher first refuse to start an operation?",
+            "How many operation starts were denied in the evening shift on 27 July 2026?",
+            "Was any operation start denial recorded?",
+        ):
+            with self.subTest(question=question):
+                selected = [tool["name"] for tool in groq_relevant_tools(question, tools)]
+                self.assertIn("search_dispatch_events", selected)
 
     def test_model_receives_structured_result_without_duplicate_text(self):
         result = {
@@ -81,7 +97,26 @@ class AssistantTests(unittest.TestCase):
         schema = robot_tool.input_schema
         self.assertIn("ObstacleInTheWay", robot_tool.description)
         self.assertIn("no robot_id", robot_tool.description)
-        self.assertIn("case-sensitive", schema["properties"]["stuck_reason"]["description"])
+        stuck_reason = json.dumps(schema["properties"]["stuck_reason"])
+        self.assertIn('"enum": ["None", "ObstacleInTheWay", "GoalObstructed"]', stuck_reason)
+
+    def test_category_filters_advertise_the_real_values_so_the_model_cannot_invent_them(self):
+        from moroop_mcp.mcp_server.server import mcp
+
+        tools = {tool.name: tool for tool in asyncio.run(mcp.list_tools())}
+
+        def schema_for(tool_name: str, parameter: str) -> str:
+            return json.dumps(tools[tool_name].input_schema["properties"][parameter])
+
+        self.assertIn('"kitting"', schema_for("search_operations", "goal"))
+        self.assertNotIn('"Kitting"', schema_for("search_operations", "goal"))
+        self.assertIn('"operation_start_denied"', schema_for("search_dispatch_events", "event_type"))
+        self.assertNotIn("START_DENIED", schema_for("search_operations", "state"))
+        self.assertIn("search_dispatch_events", tools["search_operations"].description)
+        self.assertIn("pattern", schema_for("get_shift_summary", "shift_id"))
+        for name, tool in tools.items():
+            with self.subTest(tool=name):
+                self.assertIs(tool.input_schema.get("additionalProperties"), False)
 
     def test_mcp_tools_advertise_titles_annotations_and_typed_outputs(self):
         from moroop_mcp.mcp_server.server import mcp
@@ -130,51 +165,6 @@ class AssistantTests(unittest.TestCase):
         self.assertEqual(accepted.action, "accept")
         self.assertEqual(accepted.content, {"approved": True})
         self.assertEqual(rejected.action, "decline")
-
-    def test_claude_code_provider_uses_authenticated_mac_relay(self):
-        class FakeGateway:
-            async def list_tools(self):
-                return []
-
-        class FakeResponse:
-            def raise_for_status(self):
-                return None
-
-            def json(self):
-                return {"answer": "Three obstacle reports were recorded.", "model": "Claude Code via Claude Max"}
-
-        class FakeHttpClient:
-            calls = []
-
-            def __init__(self, **kwargs):
-                self.timeout = kwargs["timeout"]
-
-            async def __aenter__(self):
-                return self
-
-            async def __aexit__(self, *_args):
-                return None
-
-            async def post(self, url, *, headers, json):
-                self.calls.append((url, headers, json))
-                return FakeResponse()
-
-        fake_http = FakeHttpClient
-        with (
-            patch("moroop_mcp.services.assistant.AI_PROVIDER", "claude_code"),
-            patch("moroop_mcp.services.assistant.CLAUDE_CODE_BRIDGE_URL", "http://100.64.0.2:8765"),
-            patch("moroop_mcp.services.assistant.CLAUDE_CODE_BRIDGE_TOKEN", "test-token"),
-            patch("httpx.AsyncClient", fake_http),
-        ):
-            result = asyncio.run(AssistantService(FakeGateway()).ask("Find obstacle reports"))
-
-        self.assertEqual(result["answer"], "Three obstacle reports were recorded.")
-        self.assertEqual(result["model"], "Claude Code via Claude Max")
-        self.assertEqual(result["tool_calls"], [])
-        self.assertEqual(fake_http.calls[-1], (
-            "http://100.64.0.2:8765/ask", {"Authorization": "Bearer test-token"},
-            {"question": "Find obstacle reports"},
-        ))
 
     def test_model_sees_only_tools_marked_read_only(self):
         tools = [

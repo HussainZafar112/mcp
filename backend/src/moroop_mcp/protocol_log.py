@@ -1,70 +1,173 @@
+"""Record every JSON-RPC message between the host and the MCP server.
+
+Messages are captured by an ASGI wrapper around the MCP server's Streamable
+HTTP app and stored in PostgreSQL (host.protocol_messages) so the log survives
+restarts. Writing happens on a background thread in batches: a slow or
+unavailable database never delays or breaks MCP traffic (messages are dropped
+with a warning instead). The table is bounded by row count and total bytes,
+and a single oversized message is stored as a marked preview.
+"""
 from __future__ import annotations
 
+import atexit
 import json
-import os
+import queue
+import sys
+import threading
 import time
 from datetime import datetime, timezone
-from pathlib import Path
 from typing import Any, Awaitable, Callable
 
-from moroop_mcp.config import PROTOCOL_LOG_PATH
+import psycopg2
+from psycopg2.extras import Json, execute_values
+
+from moroop_mcp.config import RECORD_HOST_ACTIVITY, database_dsn
+
+PROTOCOL_MAX_ROWS = 5000
+PROTOCOL_MAX_BYTES = 50 * 1024 * 1024
+MESSAGE_MAX_BYTES = 256 * 1024
+PRUNE_EVERY = 100
+QUEUE_MAX = 10_000
+TRANSPORT = "streamable-http"
+
+INSERT_SQL = """INSERT INTO host.protocol_messages
+    (logged_at, direction, method, rpc_id, size_bytes, truncated, message) VALUES %s"""
+PRUNE_BY_ROWS_SQL = """DELETE FROM host.protocol_messages WHERE id <= (
+    SELECT id FROM host.protocol_messages ORDER BY id DESC OFFSET %s LIMIT 1)"""
+PRUNE_BY_BYTES_SQL = """DELETE FROM host.protocol_messages WHERE id < (
+    SELECT min(id) FROM (
+        SELECT id, sum(size_bytes) OVER (ORDER BY id DESC) AS newer_bytes
+        FROM host.protocol_messages) AS sized
+    WHERE newer_bytes <= %s)"""
+
+
+def describe_message(direction: str, message: Any) -> dict[str, Any]:
+    """Build the stored row for one JSON-RPC message, capping its size."""
+    encoded = json.dumps(message, ensure_ascii=False, default=str)
+    size = len(encoded.encode("utf-8"))
+    method = message.get("method") if isinstance(message, dict) else None
+    rpc_id = message.get("id") if isinstance(message, dict) else None
+    truncated = size > MESSAGE_MAX_BYTES
+    if truncated:
+        preview = encoded.encode("utf-8")[:MESSAGE_MAX_BYTES].decode("utf-8", errors="ignore")
+        stored: Any = {"truncated": True, "bytes": size, "method": method, "id": rpc_id, "preview": preview}
+    else:
+        stored = json.loads(encoded)
+    return {
+        "logged_at": datetime.now(timezone.utc), "direction": direction,
+        "method": method if isinstance(method, str) else None,
+        "rpc_id": None if rpc_id is None else str(rpc_id),
+        "size_bytes": size, "truncated": truncated, "message": stored,
+    }
+
+
+class ProtocolLogWriter:
+    """Background, batching writer for protocol messages."""
+
+    def __init__(self, connect: Callable[[], Any] | None = None) -> None:
+        self._connect = connect or (lambda: psycopg2.connect(database_dsn()))
+        self._queue: queue.Queue[dict[str, Any]] = queue.Queue(maxsize=QUEUE_MAX)
+        self._thread: threading.Thread | None = None
+        self._lock = threading.Lock()
+        self._since_prune = PRUNE_EVERY  # prune once on the first batch
+        self.dropped = 0
+
+    def append(self, direction: str, message: Any) -> None:
+        try:
+            self._queue.put_nowait(describe_message(direction, message))
+        except queue.Full:
+            self.dropped += 1
+            return
+        self._ensure_thread()
+
+    def flush(self, timeout: float = 5.0) -> bool:
+        """Wait until every queued message has been written (or dropped)."""
+        deadline = time.monotonic() + timeout
+        while self._queue.unfinished_tasks and time.monotonic() < deadline:
+            time.sleep(0.02)
+        return not self._queue.unfinished_tasks
+
+    def _ensure_thread(self) -> None:
+        with self._lock:
+            if self._thread is None or not self._thread.is_alive():
+                self._thread = threading.Thread(target=self._run, name="protocol-log-writer", daemon=True)
+                self._thread.start()
+
+    def _run(self) -> None:
+        connection = None
+        while True:
+            batch = [self._queue.get()]
+            while len(batch) < 200:
+                try:
+                    batch.append(self._queue.get_nowait())
+                except queue.Empty:
+                    break
+            try:
+                if connection is None or connection.closed:
+                    connection = self._connect()
+                    connection.autocommit = True
+                self._write(connection, batch)
+            except Exception as exc:  # never let logging break MCP traffic
+                self.dropped += len(batch)
+                print(f"protocol log: dropped {len(batch)} message(s): {exc}", file=sys.stderr)
+                try:
+                    if connection is not None:
+                        connection.close()
+                except Exception:
+                    pass
+                connection = None
+                time.sleep(1)
+            finally:
+                for _ in batch:
+                    self._queue.task_done()
+
+    def _write(self, connection: Any, batch: list[dict[str, Any]]) -> None:
+        rows = [(row["logged_at"], row["direction"], row["method"], row["rpc_id"],
+                 row["size_bytes"], row["truncated"], Json(row["message"])) for row in batch]
+        with connection.cursor() as cursor:
+            execute_values(cursor, INSERT_SQL, rows)
+            self._since_prune += len(rows)
+            if self._since_prune >= PRUNE_EVERY:
+                cursor.execute(PRUNE_BY_ROWS_SQL, (PROTOCOL_MAX_ROWS,))
+                cursor.execute(PRUNE_BY_BYTES_SQL, (PROTOCOL_MAX_BYTES,))
+                self._since_prune = 0
+
+
+_writer = ProtocolLogWriter()
+atexit.register(_writer.flush, 2.0)
 
 
 def append_protocol_message(direction: str, message: Any) -> None:
-    path = Path(PROTOCOL_LOG_PATH)
-    path.parent.mkdir(parents=True, exist_ok=True)
-    event = {
-        "id": time.time_ns(),
-        "time": datetime.now(timezone.utc).isoformat(),
-        "direction": direction,
-        "transport": "streamable-http",
-        "message": message,
-    }
-    encoded = (json.dumps(event, ensure_ascii=False, default=str, separators=(",", ":")) + "\n").encode("utf-8")
-    descriptor = os.open(path, os.O_WRONLY | os.O_CREAT | os.O_APPEND, 0o600)
-    try:
-        os.write(descriptor, encoded)
-    finally:
-        os.close(descriptor)
+    if RECORD_HOST_ACTIVITY:
+        _writer.append(direction, message)
 
 
-def recent_protocol_messages(limit: int = 200) -> list[dict[str, Any]]:
-    path = Path(PROTOCOL_LOG_PATH)
-    if not path.exists():
-        return []
-    with path.open("r", encoding="utf-8") as stream:
-        lines = stream.readlines()[-max(1, min(limit, 1000)):]
-    result = []
-    for line in lines:
-        try:
-            result.append(json.loads(line))
-        except json.JSONDecodeError:
-            continue
-    return result
-
-
-def mcp_tool_calls_since(since: str, limit: int = 1000) -> list[dict[str, Any]]:
-    """Pair MCP tools/call request and response messages logged after a timestamp."""
-    calls: list[dict[str, Any]] = []
-    pending: dict[str, list[int]] = {}
-    for event in recent_protocol_messages(limit):
-        if str(event.get("time", "")) < since:
-            continue
-        message = event.get("message") or {}
-        direction = event.get("direction")
-        request_id = str(message.get("id")) if message.get("id") is not None else None
-        if direction == "host → MCP server" and message.get("method") == "tools/call":
-            params = message.get("params") or {}
-            pending.setdefault(request_id or "", []).append(len(calls))
-            calls.append({
-                "name": params.get("name", "unknown"),
-                "arguments": params.get("arguments") or {},
-                "result": None,
-            })
-        elif direction == "MCP server → host" and request_id in pending and pending[request_id]:
-            index = pending[request_id].pop(0)
-            calls[index]["result"] = message.get("result") or message.get("error")
-    return calls
+def recent_protocol_messages(db: Any, limit: int = 200, *, after_id: int | None = None,
+                             since: datetime | None = None, until: datetime | None = None) -> list[dict[str, Any]]:
+    """Return messages oldest first: the newest `limit`, or those after `after_id`."""
+    limit = max(1, min(int(limit), 1000))
+    clauses, params = [], []
+    if after_id is not None:
+        clauses.append("id > %s")
+        params.append(after_id)
+    if since is not None:
+        clauses.append("logged_at >= %s")
+        params.append(since)
+    if until is not None:
+        clauses.append("logged_at <= %s")
+        params.append(until)
+    where = f"WHERE {' AND '.join(clauses)}" if clauses else ""
+    # After an id, read forwards; otherwise take the newest rows.
+    order = "ASC" if after_id is not None else "DESC"
+    rows = db.fetch_all(
+        f"SELECT * FROM host.protocol_messages {where} ORDER BY id {order} LIMIT %s", (*params, limit),
+    )
+    rows.sort(key=lambda row: row["id"])
+    return [{
+        "id": row["id"], "time": row["logged_at"].isoformat(), "direction": row["direction"],
+        "transport": TRANSPORT, "method": row["method"], "rpc_id": row["rpc_id"],
+        "size_bytes": row["size_bytes"], "truncated": row["truncated"], "message": row["message"],
+    } for row in rows]
 
 
 class ProtocolWireLog:

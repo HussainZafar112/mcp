@@ -56,12 +56,52 @@ def validate_evidence(db: PostgresDatabase, evidence: list[dict[str, str]]) -> N
             )
 
 
+ACTIVE_STATUSES = ("open", "investigating")
+DUPLICATE_SQL = (
+    "SELECT i.id, i.status FROM moroop.investigations i "
+    "WHERE i.status IN ('open','investigating') AND ("
+    " lower(btrim(i.title)) = lower(btrim(%s))"
+    " OR (SELECT array_agg(e.shift_id || '|' || e.entity_type || '|' || e.entity_id)"
+    "     FROM moroop.investigation_evidence e WHERE e.investigation_id = i.id) @> %s::text[]"
+    " AND (SELECT array_agg(e.shift_id || '|' || e.entity_type || '|' || e.entity_id)"
+    "     FROM moroop.investigation_evidence e WHERE e.investigation_id = i.id) <@ %s::text[]"
+    ") ORDER BY i.id LIMIT 1"
+)
+
+
+def _evidence_keys(evidence: list[dict[str, str]]) -> list[str]:
+    return [f"{item['shift_id']}|{item['entity_type']}|{item['entity_id']}" for item in evidence]
+
+
+def _duplicate_message(row: dict[str, Any]) -> str:
+    return (
+        f"Investigation {row['id']} is already {row['status']} with the same title or the same evidence links. "
+        "Update that investigation instead of opening a duplicate."
+    )
+
+
+def find_active_duplicate(db: PostgresDatabase, title: str, evidence: list[dict[str, str]]) -> None:
+    """Refuse a new investigation that repeats an active one's title or exact evidence set."""
+    keys = _evidence_keys(evidence)
+    row = db.fetch_one(DUPLICATE_SQL, (title, keys, keys))
+    if row is not None:
+        raise ValueError(_duplicate_message(row))
+
+
 def open_investigation(
     db: PostgresDatabase, *, title: str, summary: str, priority: str,
     evidence: list[dict[str, str]], created_by: str,
 ) -> dict[str, Any]:
     with db.connection(readonly=False) as conn:
         with conn.cursor(cursor_factory=RealDictCursor) as cursor:
+            # Serialise opens so two identical requests cannot both pass the
+            # duplicate check; the lock is released when the transaction ends.
+            cursor.execute("SELECT pg_advisory_xact_lock(hashtext(%s))", ("moroop.open_investigation",))
+            keys = _evidence_keys(evidence)
+            cursor.execute(DUPLICATE_SQL, (title, keys, keys))
+            duplicate = cursor.fetchone()
+            if duplicate is not None:
+                raise ValueError(_duplicate_message(duplicate))
             for item in evidence:
                 if not _exists(cursor, item["shift_id"], item["entity_type"], item["entity_id"]):
                     raise ValueError(
@@ -145,10 +185,16 @@ def update_investigation(
 
 
 def search_investigations(
-    db: PostgresDatabase, *, priority: str | None,
-    shift_id: str | None, limit: int, offset: int,
+    db: PostgresDatabase, *, priority: str | None, shift_id: str | None,
+    limit: int, offset: int, status: str | None = None, investigation_id: int | None = None,
 ) -> dict[str, Any]:
     clauses, values = [], []
+    if investigation_id is not None:
+        clauses.append("i.id=%s")
+        values.append(investigation_id)
+    if status is not None:
+        clauses.append("i.status=%s")
+        values.append(status)
     if priority is not None:
         clauses.append("i.priority=%s")
         values.append(priority)

@@ -1,4 +1,5 @@
 import unittest
+from types import SimpleNamespace
 from contextlib import contextmanager
 from datetime import datetime, timezone
 from unittest.mock import Mock
@@ -129,6 +130,67 @@ class InvestigationRepositoryTests(unittest.TestCase):
         self.assertEqual(sum("INSERT INTO moroop.investigations " in sql for sql in statements), 1)
         self.assertEqual(sum("INSERT INTO moroop.investigation_evidence " in sql for sql in statements), 1)
         self.assertEqual(sum("INSERT INTO moroop.investigation_events " in sql for sql in statements), 1)
+        # The duplicate check runs inside the same transaction, after the lock and before any insert.
+        lock = next(i for i, sql in enumerate(statements) if "pg_advisory_xact_lock" in sql)
+        duplicate = next(i for i, sql in enumerate(statements) if sql == investigations.DUPLICATE_SQL)
+        first_insert = next(i for i, sql in enumerate(statements) if sql.startswith("INSERT"))
+        self.assertLess(lock, duplicate)
+        self.assertLess(duplicate, first_insert)
+
+    def test_open_refuses_duplicate_of_active_investigation_before_writing(self):
+        class Cursor:
+            def __init__(self):
+                self.calls = []
+                self.current_row = None
+
+            def __enter__(self):
+                return self
+
+            def __exit__(self, *_args):
+                return False
+
+            def execute(self, statement, params):
+                self.calls.append(statement)
+                self.current_row = {"id": 7, "status": "investigating"} if statement == investigations.DUPLICATE_SQL else None
+
+            def fetchone(self):
+                return self.current_row
+
+        cursor = Cursor()
+
+        class Database:
+            @contextmanager
+            def connection(self, *, readonly=True):
+                yield SimpleNamespace(cursor=lambda **_kwargs: cursor)
+
+        with self.assertRaisesRegex(ValueError, "Investigation 7 is already investigating"):
+            investigations.open_investigation(
+                Database(), title="Investigate slowdown", summary="Observed slowdown near aisle 3.",
+                priority="normal", evidence=[{"shift_id": "s", "entity_type": "job", "entity_id": "j"}],
+                created_by="northgate-mcp",
+            )
+        self.assertFalse(any(sql.startswith("INSERT") for sql in cursor.calls))
+
+    def test_search_filters_by_id_and_status(self):
+        class Database:
+            def __init__(self):
+                self.queries = []
+
+            def fetch_one(self, sql, params):
+                self.queries.append((sql, params))
+                return {"total": 0}
+
+            def fetch_all(self, sql, params):
+                self.queries.append((sql, params))
+                return []
+
+        db = Database()
+        investigations.search_investigations(db, investigation_id=4, status="open", priority=None,
+                                             shift_id=None, limit=10, offset=0)
+        count_sql, count_params = db.queries[0]
+        self.assertIn("i.id=%s", count_sql)
+        self.assertIn("i.status=%s", count_sql)
+        self.assertEqual(count_params, (4, "open"))
 
     def test_update_locks_checks_status_and_appends_audit_event(self):
         now = datetime.now(timezone.utc)

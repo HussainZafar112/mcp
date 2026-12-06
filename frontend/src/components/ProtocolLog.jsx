@@ -40,7 +40,12 @@ export default function ProtocolLog({ messages: fixed, title = 'Protocol log' })
   useEffect(() => {
     if (!live) return undefined;
     let stopped = false;
+    let busy = false;
     async function poll() {
+      // One request at a time: overlapping polls would fetch the same new
+      // messages twice, and duplicated rows break selection.
+      if (busy) return;
+      busy = true;
       try {
         if (lastId.current === undefined) {
           const latest = await api('/api/logs?limit=1');
@@ -49,11 +54,15 @@ export default function ProtocolLog({ messages: fixed, title = 'Protocol log' })
           const data = await api(`/api/logs?after_id=${lastId.current}&limit=500`);
           if (!stopped && data.messages.length) {
             lastId.current = data.messages.at(-1).id;
-            setMessages((current) => [...current, ...data.messages].slice(-KEEP));
+            setMessages((current) => {
+              const seen = new Set(current.map((entry) => entry.id));
+              return [...current, ...data.messages.filter((entry) => !seen.has(entry.id))].slice(-KEEP);
+            });
           }
         }
         if (!stopped) setError('');
       } catch (reason) { if (!stopped) setError(reason.message); }
+      finally { busy = false; }
     }
     poll();
     const timer = window.setInterval(() => { if (document.visibilityState === 'visible') poll(); }, 1500);

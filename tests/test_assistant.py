@@ -227,6 +227,39 @@ class AssistantTests(unittest.TestCase):
         self.assertEqual(second_messages[-2]["reasoning_details"], reasoning_details)
         self.assertIn("reasoning", completions.requests[0]["extra_body"])
 
+    def test_empty_model_reply_is_retried_once_then_reported(self):
+        from moroop_mcp.services.assistant import AssistantService, EmptyAnswerError
+
+        class FakeGateway:
+            async def list_tools(self):
+                return [{"name": "search_jobs", "description": "Search jobs",
+                         "inputSchema": {"type": "object", "properties": {}}, "annotations": {"readOnlyHint": True}}]
+
+        class FakeCompletions:
+            def __init__(self, replies):
+                self.replies = iter(replies)
+                self.requests = []
+
+            async def create(self, **kwargs):
+                self.requests.append(kwargs)
+                return SimpleNamespace(choices=[SimpleNamespace(message=next(self.replies))])
+
+        empty = SimpleNamespace(content="", tool_calls=[], reasoning_details=None)
+        answer = SimpleNamespace(content="One job failed.", tool_calls=[], reasoning_details=None)
+
+        async def ask(replies):
+            completions = FakeCompletions(replies)
+            client = SimpleNamespace(chat=SimpleNamespace(completions=completions))
+            with patch("moroop_mcp.services.assistant.AI_PROVIDER", "openrouter"):
+                return await AssistantService(FakeGateway(), client=client).ask("How many jobs failed?"), completions
+
+        result, completions = asyncio.run(ask([empty, answer]))
+        self.assertEqual(result["answer"], "One job failed.")
+        self.assertEqual(completions.requests[1]["messages"][-1]["role"], "user")
+
+        with self.assertRaises(EmptyAnswerError):
+            asyncio.run(ask([empty, empty]))
+
     def test_tool_round_limit_forces_final_answer_from_collected_evidence(self):
         class FakeGateway:
             def __init__(self):

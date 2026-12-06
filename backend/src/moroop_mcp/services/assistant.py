@@ -25,6 +25,10 @@ MAX_TOOL_ROUNDS = 6
 MAX_TOOL_CALLS = 12
 
 
+class EmptyAnswerError(RuntimeError):
+    """The model ended its turn with no text and no tool call."""
+
+
 def _partial_result(model: str, trace: list[dict[str, Any]], limit: str) -> dict[str, Any]:
     return {
         "answer": f"I reached the {limit} before completing a final answer. The tool results below are partial evidence; I have not completed the requested analysis.",
@@ -197,6 +201,7 @@ class AssistantService:
         trace: list[dict[str, Any]] = []
         self.trace = trace
         calls_made = 0
+        empty_replies = 0
         for round_index in range(MAX_TOOL_ROUNDS + 1):
             final_turn = round_index >= MAX_TOOL_ROUNDS or calls_made >= MAX_TOOL_CALLS
             request: dict[str, Any] = dict(
@@ -256,6 +261,18 @@ class AssistantService:
                 response = await client.chat.completions.create(**request)
                 message = response.choices[0].message
             function_calls = list(message.tool_calls or [])
+            if not function_calls and not (message.content or "").strip():
+                # Some models (Groq's gpt-oss with hidden reasoning) can end a turn
+                # with neither text nor a tool call. Ask once more, then report
+                # it, rather than saving an empty "answered" result.
+                empty_replies += 1
+                if empty_replies > 1:
+                    raise EmptyAnswerError(
+                        "The AI model returned an empty reply twice, so there is no answer. "
+                        "Try asking again, or ask a narrower question."
+                    )
+                messages.append({"role": "user", "content": "Your last reply was empty. Answer the question from the evidence, or call a tool if you need more."})
+                continue
             if not function_calls:
                 return {
                     "answer": message.content or "",
